@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head><meta charset="utf-8"><title>Okuyucu testleri</title><style>body { font: 16px/1.5 system-ui; margin: 24px } .bad { color: #c00; font-weight: 700 }</style></head>
+<body>
+<h1 id="sum"></h1><ul id="list"></ul>
+<script src="../src/parser.js"></script>
+<script src="../src/link.js"></script>
+<script src="../src/explain.js"></script>
+<script src="tests.js"></script>
+<script>
+  const r = runTests(); document.querySelector('#sum').textContent = `${r.total - r.bad} / ${r.total} test geçti`;
+  document.querySelector('#list').append(...r.out.sort((a, b) => a[0] - b[0]).map(([ok, n, got]) => { const li = document.createElement('li'); li.className = ok ? '' : 'bad'; li.textContent = n + (ok ? '' : ' → ' + got); return li; }));
+</script>
+</body>
+</html>
