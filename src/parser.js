@@ -204,7 +204,7 @@ function cleanComment(s) {
 
 function parse(path, src, lang) {
   const lg = LANG[lang], X = lex(src, lg), { T, M, C, LS } = X, N = T.length;
-  const { js, ts, cs, java, cpp, py, go, php } = lg, fns = [], types = [], ids = new Set, vt = new Map, KW = kwOf(lg), DOT = dotOf(lg), file = { imports: [], inc: [] };
+  const { js, ts, cs, java, cpp, py, go, php } = lg, fns = [], types = [], ids = new Set, frees = new Set, vt = new Map, KW = kwOf(lg), DOT = dotOf(lg), file = { imports: [], inc: [] };
   const V = k => { const t = T[k]; return t && (t.t === 'p' || t.t === 'id') ? t.v : ''; };
   const id = k => T[k]?.t === 'id';
   const isOpen = k => M[k] > k || (T[k].t === 'p' && (T[k].v === '(' || T[k].v === '{' || T[k].v === '['));
@@ -223,12 +223,12 @@ function parse(path, src, lang) {
     if (line && run && run.l2 === c.l1 - 1) { run.raw += '\n' + src.slice(c.s, c.e); docs.delete(run.l2); run.l2 = c.l2; } else run = { l1: c.l1, l2: c.l2, raw: src.slice(c.s, c.e) };
     docs.set(run.l2, run); if (!line) run = null;
   }
-  const docAt = k => { let l = L1(k) - 1; while (X.over.has(l)) l = X.over.get(l) - 1; const d = docs.get(l); return d ? cleanComment(d.raw) : ''; };
+  const docAt = k => { let l = L1(k) - 1; while (X.over.has(l)) l = X.over.get(l) - 1; const d = docs.get(l); return d && !/^\s*(\/\*+|\/\/|#)?\s*((?:[-=*_#~─═]{3,}|\/{4,})\s*\S[^\n]*|\d+[).]\s+\S+(\s\S+)?\s*(\*\/)?)$/.test(d.raw.trim()) ? cleanComment(d.raw) : ''; }; // bölüm başlığı ("---- çizim ----") altındaki fonksiyonu anlatmaz
 
   for (let k = 0; k < N; k++) {
     if (T[k].t === 'jsx') { ids.add(T[k].v.split('.').pop()); continue; }
     if (T[k].t !== 'id') continue;
-    const v = T[k].v; ids.add(v);
+    const v = T[k].v; ids.add(v); if (js && !DOT.has(V(k - 1)) && V(k + 1) !== ':') frees.add(v);
     if (/^[A-Z]/.test(v) && !(py || go || php)) {
       if (js) { if (V(k - 1) === ':' && id(k - 2)) vt.set(V(k - 2), v); else if (V(k - 1) === 'new' && V(k - 2) === '=' && id(k - 3)) vt.set(V(k - 3), v); }
       else { let q = k + 1; while (V(q) === '*' || V(q) === '&' || V(q) === '?' || V(q) === '>') q++; if (id(q) && !KW.has(V(q)) && [';', '=', ',', ')', '{', '(', ':'].includes(V(q + 1))) vt.set(V(q), v); if (V(k - 1) === 'new' && V(k - 2) === '=' && id(k - 3)) vt.set(V(k - 3), v); }
@@ -236,7 +236,7 @@ function parse(path, src, lang) {
   }
 
   const mk = (o, ctx) => {
-    const f = { name: o.name, cls: o.cls ?? ctx.cls?.name ?? '', cb: !!o.cb, iife: !!o.iife, prop: !!o.prop, kind: o.kind || '', params: o.po != null ? params(o.po, o.pc) : [], s: o.start, e: o.end, l1: L1(o.start), l2: L2(o.end), body: [], calls: [], refs: new Set, locals: new Set, parent: ctx.fn || null, doc: o.doc ?? docAt(o.docAt ?? o.start), async: o.async ?? V(o.start) === 'async', self: o.self || '' };
+    const f = { name: o.name, cls: o.cls ?? ctx.cls?.name ?? '', cb: !!o.cb, iife: !!o.iife, prop: !!o.prop, kind: o.kind || '', params: o.po != null ? params(o.po, o.pc) : [], s: o.start, e: o.end, l1: L1(o.start), l2: L2(o.end), body: [], calls: [], refs: new Set, locals: new Set, parent: ctx.fn || null, doc: o.doc ?? docAt(o.docAt ?? o.start), async: o.async ?? V(o.start) === 'async', self: o.self || '', dots: new Set, bo: o.bo };
     if (f.self && f.params[0] === f.self) f.params.shift();
     if (o.po != null) js ? binds(o.po + 1, o.pc, f.locals) : php || f.params.forEach(x => f.locals.add(x)); // PHP'de $ad ile ad() karışmaz
     fns.push(f);
@@ -245,7 +245,7 @@ function parse(path, src, lang) {
     else if (o.ea != null) f.body = [mkEnd('return', o.ea, o.ea, o.eb, c)];
     return f;
   };
-  const top = { name: 'Dosya açılınca çalışan kod', cls: '', kind: 'top', params: [], s: 0, e: N, l1: 1, l2: LS.length, body: [], calls: [], refs: new Set, locals: new Set, parent: null, doc: '' };
+  const top = { name: 'Dosya açılınca çalışan kod', cls: '', kind: 'top', params: [], s: 0, e: N, l1: 1, l2: LS.length, body: [], calls: [], refs: new Set, dots: new Set, locals: new Set, parent: null, doc: '' };
 
   function asi(k) {
     if (!nl(k)) return false;
@@ -370,6 +370,7 @@ function parse(path, src, lang) {
         if (V(q) === '(' || nw) { const c = { name: v, recv: receiver(k), nw, at: V(q) === '(' && M[q] > 0 ? M[q] : k }; if (rules) { let z = k; while (V(z - 1) === '.' && id(z - 2)) z -= 2; if (z < k) c.root = V(z); callAt.set(k, c); if (c.recv === '?' && V(k - 2) === ')') c.via = callAt.get(M[k - 2] - 1); if (v[0] === '$') { c.name = plain(v); c.dyn = true; } } out.calls.push(c); own.calls.push(c); }
         else if (php) { }
         else if (k >= lhs && V(k + 1) !== '=' && !(V(k + 1) === ':' && (V(k - 1) === '{' || V(k - 1) === ',')) && (!['.', '->', '::', '?.'].includes(V(k - 1)) || (py ? /^(self|cls)$/.test(V(k - 2)) : V(k - 2) === 'this'))) own.refs.add(v);
+        else if (js && k > lhs + 1 && V(k - 1) === '.' && V(k + 1) !== '=' && id(k - 2) && !DOT.has(V(k - 3))) own.dots.add(V(k - 2) + '.' + v); // çağrılmadan verilen: liste.map(Sepet.topla)
       }
       k++;
     }
@@ -652,6 +653,8 @@ function parse(path, src, lang) {
     for (const m of s.matchAll(/(?:^|[\n;])\s*import\s*['"]([^'"\n]+)['"]/g)) imports.push({ spec: m[1], names: {} });
     for (const m of s.matchAll(/(?:(?:const|let|var)\s+(\{[^}]*\}|[\w$]+)\s*=\s*(?:await\s+)?)?\b(?:require|import)\(\s*['"]([^'"\n]+)['"]\s*\)/g)) imports.push({ spec: m[2], names: m[1] ? m[1][0] === '{' ? names(m[1]) : { [m[1]]: '*' } : {} });
   }
-  let doc = ''; const f0 = [...docs.values()][0]; if (f0 && f0.l1 <= 3 && (N === 0 || !fns.some(f => f.doc && L1(f.s) === f0.l2 + 1))) doc = cleanComment(f0.raw);
-  return { path, src, lang, lines: LS.length, fns, types, imports: rules ? file.imports : imports, inc: X.inc.concat(file.inc), ids, vt, says: saysOf(T), doc: file.doc || doc, globals: top.locals, pkg: file.pkg || '', ns: file.ns || '', entry: !!file.entry };
+  let doc = ''; const f0 = [...docs.values()][0], near = f0 && f0.l1 <= 2 && fns.find(f => f.doc && f.kind !== 'top' && L1(f.s) === f0.l2 + 1); if (near && near.iife) near.doc = ''; else if (near && L2(near.e) - L1(near.s) < 3 && fns.filter(f => !f.cb && f.kind !== 'top').length > 3 && !/[@\\](param|returns?|brief)\b/.test(f0.raw)) near.doc = ''; // baştaki açıklama dosyanındır, altındaki küçük yardımcının değil
+  if (f0 && f0.l1 <= 3 && (N === 0 || !fns.some(f => f.doc && L1(f.s) === f0.l2 + 1))) doc = cleanComment(f0.raw);
+  const way = outline(X, fns, src, js);
+  return { path, src, lang, lines: LS.length, fns, types, frees, ...way, imports: rules ? file.imports : imports, inc: X.inc.concat(file.inc), ids, vt, says: saysOf(T), doc: file.doc || doc, globals: top.locals, pkg: file.pkg || '', ns: file.ns || '', entry: !!file.entry };
 }

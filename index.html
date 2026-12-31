@@ -15,7 +15,7 @@
   <button data-do="reload" title="Klasörü diskten yeniden oku" hidden>Yenile</button><button class="open" data-do="open">Klasör aç</button>
 </header>
 <aside id="left">
-  <div class="find"><input id="q" type="search" placeholder="Ara" aria-label="Dosya veya fonksiyon ara" autocomplete="off"><div id="hits" hidden></div></div>
+  <div class="find"><input id="q" type="search" placeholder="Ad ya da iş ara" aria-label="Ad ya da iş ara" autocomplete="off"><div id="hits" hidden></div></div>
   <nav id="tree" aria-label="Dosyalar"></nav><div id="legend" role="group" aria-label="Semboller"></div>
 </aside>
 <section id="stage" aria-label="Tahta">
@@ -26,6 +26,7 @@
 <aside id="detail"></aside>
 <div id="pick" hidden></div><div id="drop" hidden><p>Klasörü buraya bırak</p></div><input id="dir" type="file" webkitdirectory multiple hidden>
 <script src="src/parser.js"></script>
+<script src="src/outline.js"></script>
 <script src="src/langs.js"></script>
 <script src="src/link.js"></script>
 <script src="src/roles.js"></script>
@@ -33,9 +34,12 @@
 <script src="src/flow.js"></script>
 <script src="src/graph.js"></script>
 <script src="src/symbols.js"></script>
+<script src="src/names.js"></script>
 <script src="src/route.js"></script>
 <script src="src/story.js"></script>
 <script src="src/read.js"></script>
+<script src="src/about.js"></script>
+<script src="src/parts.js"></script>
 <script src="src/sample.js"></script>
 <script src="src/page.js"></script>
 <script src="src/board.js"></script>

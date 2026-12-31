@@ -88,6 +88,8 @@ function explainer(file) {
     }
     return o.replace(/\s+/g, ' ').replace(/ ([,;)])/g, '$1').trim();
   }
+  /* ifadenin iskeleti: ayraçların ve yazıların içi boş, "liste.find(x => x.a === b)" -> "liste.find()" */
+  const bones = (i, j) => { let o = ''; for (let k = i; k < j;) { const t = T[k], v = V(k), sp = k > i && t.s > T[k - 1].e ? ' ' : ''; if (t.t === 'str') { if (!o.endsWith('""')) o += sp + '""'; k++; } else if (v === '${') k = jump(k, j); else if (M[k] > k && M[k] < j && t.t !== 'jsx') { o += sp + v + V(M[k]); k = M[k] + 1; } else if (v === '=>' && V(k - 1) !== '=>') return o + ' =>'; else { o += sp + (t.t === 'jsx' ? '<>' : t.v); k = t.t === 'jsx' ? jump(k, j) : k + 1; } } return o; };
   const LEN = /\.(length|Length|Count|size\(\)|length\(\)|Count\(\))$/;
   const isCall = (a, b) => { // baştan sona tek bir çağrı mı?
     let q = a; if (!id(q) || KW.has(V(q)) && !['this', 'super', 'base'].includes(V(q))) return false; let c = false;
@@ -158,7 +160,12 @@ function explainer(file) {
     range: (a, b, c, f) => show(a, b, c, f),
     pick: n => say?.pick(n) || show(n.a, n.b, true) + ' hangisi?',
     label: (n, l) => say ? say.label(n, l) : l ? show(l[0], l[1]) : 'Hiçbiri değilse',
-    caught: c => say ? say.caught(c) : raw(c.a, c.b),
+    split(n) { // "const a = 1, b = topla(x)": her atama kendi adımı olur
+      if (!js || n.k !== 'step' || !T[n.i]) return [n]; let i = n.i; const decl = /^(const|let|var)$/.test(V(i)); if (decl) i++; const at = [i]; for (let k = i; k < n.j; k = jump(k, n.j)) if (V(k) === ',') at.push(k + 1); if (at.length < 2) return [n];
+      const l = at.map((a, x) => { const b = x + 1 < at.length ? at[x + 1] - 1 : n.j; return { ...n, i: a, j: b, decl, doc: x ? '' : n.doc, l1: T[a].l, l2: T[b - 1]?.l ?? n.l2, calls: n.calls.filter(c => c.at == null || c.at >= a && c.at < b), fns: n.fns.filter(f => f.s >= a && f.s < b) }; }).filter(x => x.j > x.i), sets = x => { for (let k = x.i; k < x.j; k = jump(k, x.j)) if (/=$/.test(V(k)) && !/^[=!<>]=/.test(V(k)) && V(k) !== '<=' && V(k) !== '>=') return true; return false; };
+      if (!decl) return l.every(sets) ? l : [n]; const idle = l.filter(x => !sets(x)), busy = l.filter(sets); return busy.length > 1 || busy.length && idle.length ? busy : [n];
+    },
+    caught: c => say ? say.caught(c) : raw(c.a, c.b), bones: n => bones(n.a, n.j),
     ret(n) {
       if (say) return say.ret(n);
       if (n.k === 'throw') { for (let k = n.a; k < n.j; k++) if (T[k].t === 'str' && T[k].v.length > 3) return { tag: 'hata ver', text: cut(T[k].v, 80) }; return { tag: 'hata ver', text: n.a < n.j ? show(n.a, n.j, false, n.fns).replace(/^new\s*/, '') : 'aynı hatayı yeniden' }; }

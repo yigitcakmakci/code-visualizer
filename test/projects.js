@@ -119,11 +119,63 @@ function projectTests(ok, same) {
   /* --- okuma sırası --- */
   same('okuma: web', path(P.web), 'Sayfa açılınca > sepetiYukle > getir > ciz > "Ürün ara" kutusu > ara > "Satın al" düğmesi > siparisVer > tutarHesapla > gonder > "Uygula" formu > kuponUygula');
   same('okuma: C, çalışma sırası', path(P.c), 'main > dongu > satir_al > bol > calistir'); same('okuma: asıl program bonustan önce', Read.entry(P.c).file.path, 'src/main.c'); same('okuma: gömülü kütüphaneden başlamaz', Read.entry(P.vendor).file.path, 'araclar/__main__.py');
-  same('okuma: iç içe çağrıda önce içteki', Read.kids(fn(P.c, 'dongu')).map(f => f.name).join(), 'satir_al,bol,calistir'); same('okuma: birbirini çağıranlarda biter', path(P.loop), 'Dosya açılınca > a > b > c');
+  same('okuma: iç içe çağrıda önce içteki', Read.kids(fn(P.c, 'dongu')).map(f => f.name).join(), 'satir_al,bol,calistir'); same('okuma: birbirini çağıranlarda biter', path(P.loop), 'a.js açılınca > a > b > c');
   same('okuma: site, kendiliğinden çalışanlarla sürer', path(P.flask), 'anasayfa > hepsi > baglan > ekle > ekle_db'); same('okuma: ne zaman çalıştığı', Read.ends(fn(P.flask, 'ekle'), 0), 'Siteye "/ekle" isteği gelince');
   for (const [k, p] of Object.entries(P)) { const r = Read.path(p), all = new Set(r.map(s => s.f)); ok(`okuma: ${k}, her durak bir kez`, r.length && all.size === r.length, r.length); ok(`okuma: ${k}, her durağa bilinen bir yerden gelinir`, r.every((s, i) => !s.from || r.findIndex(x => x.f === s.from) < i), path(p)); }
   { const f = fn(P.web, 'siparisVer'), main = Read.path(P.web).map(s => s.f), side = Read.kids(f).filter(k => !main.includes(k)); same('yan yol: ana yolda olmayanlar', side.map(f => f.name).join(), 'uyar'); const r = Read.route(side[0], new Set(main)); ok('yan yol: ana yolun duraklarını yinelemez', r.every(s => s.f === side[0] || !main.includes(s.f)), r.length); same('giden: daha önce okunan da yazılır', Read.goes(f, main).map(f => f.name).join(), 'tutarHesapla,gonder,ciz'); }
   same('geri verdiği: baştaki erken çıkış sonuç sayılmaz', Read.gives(fn(P.web, 'tutarHesapla')), 'toplam'); same('geri verdiği: hiç yok', Read.gives(fn(P.web, 'ciz')), ''); same('kullandığı: okuduğu bilgiler', Read.uses(fn(P.web, 'tutarHesapla'), false).map(u => `${u.mat.name} ${u.note}`).join(), 'ayarlar.json kargoUcreti, ucretsizKargo');
   { const n = 1500, src = Array.from({ length: n }, (_, i) => `function f${i}(x) { f${(i * 7 + 1) % n}(x); f${(i * 3 + 2) % n}(x); f${(i + 1) % n}(x); return x; }`).join('\n') + '\nfunction main() { f0(1); }\nmain();', p = projectOf({ 'main.js': src }), t = performance.now(), r = Read.path(p), ms = performance.now() - t; ok('okuma: 1500 iş, birbirine dolanmış, kısa ve hızlı', r.length > 3 && r.length <= 16 && ms < 1500, `${r.length} durak, ${Math.round(ms)} ms`); }
-  placeTests(ok, same); const L = Read.steps(fn(P.web, 'siparisVer')).list; same('adımlar: kısa çıkış tek satır', L[0].html.replace(/<[^>]+>/g, ''), "sepet.length yok ise burada biter, sonuç: uyar(&#39;Sepet boş&#39;)");
+  placeTests(ok, same); talkTests(ok, same); const L = Read.steps(fn(P.web, 'siparisVer')).list; same('adımlar: kısa çıkış tek satır', L[0].html.replace(/<[^>]+>/g, ''), "sepet.length yok ise burada biter, sonuç: uyar(&#39;Sepet boş&#39;)");
+}
+
+/* Anlatım: bağlar, dosya açıklamaları, addan çıkan cümleler, README, arama ve büyük dosyaların bölümleri. */
+const MASA = {
+  'README.md': '# Masa\n\n[![rozet](x.svg)](y)\n\nNotları **duvara asan** küçük bir uygulama. Kurulum gerekmez.\n\n## Kurulum\n\nnpm install',
+  'index.html': '<html><head><title>Masa</title></head><body><button data-do="kaydet">Kaydet</button><button data-do="sil">Sil</button><div id="duvar"></div><script src="js/pano.js"></script><script src="js/masa.js"></script></body></html>',
+  'js/pano.js': `/* Pano: notları tutar ve sıralar. */
+const Pano = (() => {
+  const kisa = s => s.slice(0, 9);
+  const liste = [];
+
+  /* ---------- notlar ---------- */
+  function ekle(not) { liste.push(kisa(not)); return liste.length; }
+  function sil(i) { liste.splice(i, 1); }
+  function findNote(id) { return liste.find(n => n.id === id); }
+  function isEmpty() { return !liste.length; }
+  return { ekle, sil, findNote, isEmpty };
+})();`,
+  'js/masa.js': `const duvar = document.getElementById('duvar');
+const DO = { kaydet: () => saveNotes(duvar.value), sil: () => Pano.sil(0) };
+document.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b) DO[b.dataset.do]?.(); });
+function saveNotes(metin) { const sira = Pano.ekle(metin); drawBoard(sira); }
+function drawBoard(sira) { duvar.textContent = sira; } // duvarı baştan çizer
+function start() { loadNotes(); drawBoard(0); }
+function loadNotes() { return fetch('/notlar').then(r => r.json()); }
+start();`
+};
+function talkTests(ok, same) {
+  const P = projectOf(MASA), F = P.files.flatMap(f => f.fns), fn = n => F.find(f => f.name === n), mod = n => P.mods.find(m => m.name === n), calls = n => [...fn(n).out.keys()].map(f => f.name).sort().join();
+  /* --- bağlar --- */
+  same('demet: Pano.ekle dosyalar arası bulunur', calls('saveNotes'), 'drawBoard,ekle'); ok('demet: dosyalar arası ok', mod('masa.js').out.has(mod('pano.js')) && !mod('pano.js').out.has(mod('masa.js')), [...mod('masa.js').out.keys()].map(m => m.name));
+  ok('sayfa: data-do düğmesi işine bağlanır', [...fn('"Kaydet" düğmesi').out.keys()].some(f => f.file.path === 'js/masa.js'), calls('"Kaydet" düğmesi'));
+  /* --- açıklamalar --- */
+  same('açıklama: baştaki söz dosyanındır', Story.first(Story.docOf(mod('pano.js'))), 'Pano: notları tutar ve sıralar'); same('açıklama: başlık çizgisi fonksiyonu anlatmaz', fn('ekle').doc, ''); same('açıklama: satır sonundaki söz', fn('drawBoard').doc, 'Duvarı baştan çizer');
+  /* --- addan çıkan cümle --- */
+  same('addan: findNote', Names.gloss(fn('findNote')), 'Notu bulur'); same('addan: loadNotes', Names.gloss(fn('loadNotes')), 'Notları yükler'); same('addan: tek sözcük adıyla yazılır', Read.headline({ ...fn('start'), name: 'save' }), 'save: kaydeder'); same('addan: ne üzerinde çalıştığı girdisinden', Read.headline(fn('ekle')), 'Notu ekler');
+  ok('geri verdiği: bulduğu öğe evet ya da hayır değildir', !/evet/.test(Read.gives(fn('findNote'))), Read.gives(fn('findNote'))); ok('geri verdiği: evet ya da hayır', /evet/.test(Read.gives(fn('isEmpty'))), Read.gives(fn('isEmpty')));
+  /* --- adımlar: virgüllü atama --- */
+  { const p = projectOf({ 'a.js': 'function hesapla(x) { const a = topla(x), b = carp(a), c = [1, 2]; return a + b + c.length; }\nfunction topla(x) { return x + 1; }\nfunction carp(x) { return x * 2; }' }), l = Read.steps(p.files[0].fns.find(f => f.name === 'hesapla')).list.map(x => x.html.replace(/<[^>]+>/g, '')); same('adımlar: virgüllü atama ayrı adımlar olur', l.length, '4'); ok('adımlar: içteki virgül bölmez', l.some(x => /1, 2/.test(x)), l); }
+  { const p = projectOf({ 'a.js': 'function kur(x) {\n  const n = x.length;\n  const { ad, yas } = x;\n  const s = new Set;\n  const kutu = [];\n  return bitir(kutu);\n}\nfunction bitir(k) { return k; }' }), l = Read.steps(p.files[0].fns.find(f => f.name === 'kur')).list.map(x => x.html.replace(/<[^>]+>/g, '')); same('adımlar: peş peşe hazırlık tek satır', l[0], 'hazırla n, ad, yas, s, kutu'); same('adımlar: gerisi yerinde', l.length, '2'); }
+  /* --- proje tanıtımı ve arama --- */
+  const readme = About.readmeOf(Object.keys(MASA).map(path => ({ path }))), of = About.of(P, { path: 'README.md', src: MASA['README.md'] }, P.mats); ok('README bulunur', (readme?.path || readme) === 'README.md', JSON.stringify(readme)); same('README: ilk gerçek paragraf', of.text, 'Notları duvara asan küçük bir uygulama. Kurulum gerekmez.');
+  ok('README yoksa başka yerden', !About.of(P, null, P.mats)?.from?.includes('README'), JSON.stringify(About.of(P, null, P.mats)));
+  const find = s => About.find(P, s).map(r => r.x.name); same('arama: addan', find('saveNotes')[0], 'saveNotes'); ok('arama: açıklamadan', find('duvarı çiz').includes('drawBoard'), find('duvarı çiz')); ok('arama: yaptığı işten', find('not bul').includes('findNote'), find('not bul')); ok('arama: düğmeden', find('kaydet').includes('"Kaydet" düğmesi'), find('kaydet')); same('arama: olmayan', find('uzay gemisi').length, '0');
+  /* --- büyük dosyanın bölümleri --- */
+  const many = (h, a, n) => `/* ---------- ${h} ---------- */\n` + Array.from({ length: n }, (_, i) => `function ${a}${i}(x) { return ${a}${(i + 1) % n}(x); }`).join('\n'), part = o => { const p = projectOf(o); return [p, Parts.of(p.mods[0])]; };
+  { const [p, l] = part({ 'a.js': [many('okuma: dosyayı açar', 'oku', 14), many('çizim', 'ciz', 14), many('kayıt', 'yaz', 12)].join('\n\n') }); same('bölüm: başlıklardan', l?.map(x => `${x.name} ${x.fns.length}`).join(), 'Okuma 14,Çizim 14,Kayıt 12'); same('bölüm: başlıktaki açıklama', l && Parts.say(l[0]), 'Dosyayı açar'); same('bölüm: fonksiyonun bölümü', Parts.at(p.mods[0], p.files[0].fns.find(f => f.name === 'ciz3'))?.name, 'Çizim'); }
+  { const cls = (c, n) => `class ${c} {\n${Array.from({ length: n }, (_, i) => `  is${i}() { return this.is${(i + 1) % n}(); }`).join('\n')}\n}`, [, l] = part({ 'a.js': [cls('Araba', 12), cls('Yol', 12), cls('Harita', 12)].join('\n') }); same('bölüm: başlık yoksa sınıflardan', l?.map(x => x.name).join(), 'Araba,Yol,Harita'); }
+  { const g = (a, n) => Array.from({ length: n }, (_, i) => i ? `function ${a}${i}(x) { return x + ${i}; }` : `function ${a}0(x) { ${Array.from({ length: n - 1 }, (_, j) => `x = ${a}${j + 1}(x);`).join(' ')} return x; }`).join('\n'), [p, l] = part({ 'a.js': [g('oku', 15), g('ciz', 15), g('yaz', 15)].join('\n') }); same('bölüm: hiçbiri yoksa çağrılardan', l?.reduce((s, x) => s + x.fns.length, 0), '45'); ok('bölüm: çağrılan çağıranın yanında', l && ['oku', 'ciz', 'yaz'].every(a => { const f = n => p.files[0].fns.find(f => f.name === a + n); return Parts.at(p.mods[0], f(0)) === Parts.at(p.mods[0], f(9)); }), l?.map(x => x.name + ' ' + x.fns.length)); }
+  { const [, l] = part({ 'a.js': many('tek', 'is', 12) }); ok('bölüm: küçük dosya bölünmez', l === null, l); }
+  /* --- okuma dosyalara yayılır --- */
+  { const o = { 'main.js': "import { oku } from './oku.js'; import { ciz } from './ciz.js'; import { yaz } from './yaz.js';\nfunction main() { const v = oku('a'); ciz(v); yaz(v); }\nmain();", 'ciz.js': 'export function ciz(v) { renk(v); return v; }\nfunction renk(v) { return v + 1; }', 'yaz.js': 'export function yaz(v) { sakla(v); return v; }\nfunction sakla(v) { localStorage.x = v; }', 'oku.js': 'export function oku(x) { ' + Array.from({ length: 30 }, (_, i) => `x = adim${i}(x);`).join(' ') + ' return x; }\n' + Array.from({ length: 30 }, (_, i) => `function adim${i}(x) { if (x > ${i}) { x = x * ${i + 2}; } else { x = x - ${i}; } return x + ${i}; }`).join('\n') }, r = Read.path(projectOf(o)), c = new Set(r.map(s => s.f.file.path)); ok('okuma: tek dosyaya saplanmaz', c.size === 4 && r.length <= 16, [...c, r.length]); }
 }

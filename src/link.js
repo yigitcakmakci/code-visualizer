@@ -71,6 +71,13 @@ function link(files) {
     for (const i of f.imports) { const t = resolveJS(f, i.spec); for (const [l, r] of Object.entries(i.names)) f.names.set(l, t ? { file: t, name: r } : null); if (t) dep(f.mod, t.mod, ''); }
     for (const i of f.inc) { const t = resolveInc(f, i.path); if (t) dep(f.mod, t.mod, ''); } if (f.page) for (const t of f.loads) dep(f.mod, t.mod, '');
   }
+  const kitBy = new Map; for (const f of files) for (const k of f.kits || []) { k.file = f; if (!kitBy.has(k.name)) kitBy.set(k.name, []); kitBy.get(k.name).push(k); }
+  const kitOf = (fn, name, deep = 0) => { // Sepet.ekle(): Sepet, işlerini { ekle, sil } diye sunan bir demet mi
+    const f = fn.file, to = f.alias?.get(name); if (!kitBy.has(name) && !to && !f.names?.has(name)) return null; const inside = h => { if (!h) return true; for (let p = fn; p; p = p.parent) if (p === h) return true; return false; }, mine = (f.kits || []).filter(k => k.name === name && inside(k.home)); if (mine.length) return mine[mine.length - 1];
+    if (f.names.has(name)) { const im = f.names.get(name); if (!im) return null; const l = (im.file.kits || []).filter(k => !k.home); return l.find(k => k.name === (im.name === '*' || im.name === 'default' ? name : im.name)) || (im.name === 'default' && l.length === 1 ? l[0] : null); }
+    if (to && to !== name && deep < 3) return kitOf(fn, to, deep + 1); for (let p = fn; p && p.kind !== 'top'; p = p.parent) if (p.locals.has(name)) return null; if (f.globals.has(name)) return null;
+    const l = (kitBy.get(name) || []).filter(k => k.file !== f && k.open); return l.length === 1 && (!f.imports.length || l[0].win) ? l[0] : null;
+  };
   const typeOf = (f, name) => { const c = tyBy.get(name); if (!c) return null; if ('js ts tsx'.includes(f.lang) && !c.some(t => t.file === f)) { const im = f.names.get(name); if (im) return c.find(t => t.file === im.file) || (c.length === 1 ? c[0] : null); if (im === null || f.imports.length || BUILTIN.has(name)) return null; } if (c.length === 1) return c[0]; const l = f.lang; return c.find(t => t.file === f) || c.find(t => t.file.mod === f.mod) || (f.names.get(name)?.file && c.find(t => t.file === f.names.get(name).file)) || c.find(t => t.file.lang === l && dirOf(t.file.path) === dirOf(f.path)) || c.find(t => t.file.lang === l) || null; };
   const inType = (name, t, f, depth = 0) => { if (!t || depth > 5) return null; const c = fnBy.get(name) || [], hit = c.find(x => x.cls === t.name && x.file === t.file) || c.find(x => x.cls === t.name && x.file.mod === t.file.mod) || c.find(x => x.cls === t.name && x.file.lang === t.file.lang); if (hit) return hit; for (const b of t.bases) { const r = b !== t.name && inType(name, typeOf(t.file, b), f, depth + 1); if (r) return r; } return null; };
   const named = f => (f.kind !== 'get' && f.kind !== 'set');
@@ -91,11 +98,12 @@ function link(files) {
       const free = cand.filter(x => (js ? !x.cls : true) && !x.parent && x.file.lang[0] === f.lang[0] && !x.cb); if (free.length === 1 && (!js || !f.imports.length)) return free[0];
       const near = free.filter(x => f.mod.out.has(x.file.mod)); return near.length === 1 && !js ? near[0] : null;
     }
+    const kit = js && c.recv !== '?' && kitOf(fn, c.recv); if (kit) { const r = kit.give.get(c.name); if (r || kit.whole) return r || null; }
     if (f.names.has(c.recv)) { const im = f.names.get(c.recv); if (!im) return null; const r = im.file.fns.find(x => x.name === c.name && x.kind !== 'top'); if (r) return r; }
     const tn = f.vt.get(c.recv), t = (tn && typeOf(f, tn)) || typeOf(f, c.recv); if (t) { const r = inType(c.name, t, f); if (r) return r; if (tn) return null; } else if (js && BUILTIN.has(c.recv)) return null; // Promise.all() projedeki bir "all" değildir
     for (const m of f.mod.files) { const u = m.vt.get(c.recv), t2 = u && typeOf(f, u); if (t2) { const r = inType(c.name, t2, f); if (r) return r; } }
     // b.ciz() sıradan bir ciz fonksiyonu değildir: ancak sınıf ya da nesne üyesine, bir de window.ciz() gibi genel adlara bağlan
-    const o = cand.filter(x => (x.cls || js && (x.prop || /^(window|globalThis|self)$/.test(c.recv))) && x.file.lang[0] === f.lang[0] && !x.cb && !x.parent); return o.length === 1 && !COMMON.has(c.name) && c.recv !== '?' ? o[0] : null;
+    const o = cand.filter(x => (x.cls || js && (x.prop || /^(window|globalThis|self)$/.test(c.recv))) && x.file.lang[0] === f.lang[0] && !x.cb && !x.parent), one = o.length === 1 && !COMMON.has(c.name) && c.recv !== '?' ? o[0] : null; if (js && one && one.file !== f) { c.maybe = one; return null; } return one; // başka dosyadaki tek aynı adlı işe, alıcısı bilinenler bağlandıktan sonra bakılır
   }
   const join = (a, b, soft) => { if (a === b || !b) return; a.out.set(b, (a.out.get(b) || 0) + 1); b.in.set(a, (b.in.get(a) || 0) + 1); dep(a.file.mod, b.file.mod, b.name); };
   for (const f of files) for (const fn of f.fns) {
@@ -105,10 +113,15 @@ function link(files) {
       const c = (fnBy.get(r) || []).filter(x => !x.cb && x.kind !== 'top' && x !== fn && x.kind !== 'ctor'); let to = scoped(fn, r, c); if (to === null) continue; to ??= c.find(x => x.file === f && !x.parent && (!x.cls || x.cls === fn.cls));
       if (!to && f.names.get(r)) to = c.find(x => x.file === f.names.get(r).file && !x.parent); if (to && !fn.params.includes(r) && !fn.out.has(to)) join(fn, to);
     }
+    for (const r of fn.dots || []) { const i = r.indexOf('.'), to = kitOf(fn, r.slice(0, i))?.give.get(r.slice(i + 1)); if (to && to !== fn && !fn.out.has(to)) join(fn, to); }
     if (fn.parent && fn.cb) { fn.parent.out.set(fn, 1); fn.in.set(fn.parent, 1); }
   }
-  for (const f of files) if (/^(js|ts|tsx)$/.test(f.lang)) wireGiven(f, join); kit?.finish(); for (const f of files) if (f.page) wirePage(f, join);
+  for (const f of files) if (/^(js|ts|tsx)$/.test(f.lang)) { wireGiven(f, join); for (const fn of f.fns) for (const c of fn.calls) if (c.maybe && !c.to) { c.to = c.maybe; join(fn, c.to); } } kit?.finish(); for (const f of files) if (f.page) wirePage(f, join);
   for (const f of files) for (const n of own[f.lang] ? [] : f.ids) { if (!tyBy.has(n) || f.types.some(t => t.name === n)) continue; if (f.names.has(n) && !f.names.get(n)) continue; if ('js ts tsx'.includes(f.lang) && !f.names.has(n) && f.imports.length) continue; const t = typeOf(f, n); if (t && t.file.lang[0] === f.lang[0]) dep(f.mod, t.file.mod, n); }
+
+  // düz <script> dosyalarında herkese açık bilgiler: başka dosyadaki const FIYATLAR = [...]
+  const topBy = new Map; for (const f of files) for (const n of f.tops || []) { if (!topBy.has(n)) topBy.set(n, []); topBy.get(n).push(f); }
+  if (topBy.size) for (const f of files) { if (!f.frees || f.imports.length) continue; let hid = null; for (const n of f.frees) { const l = topBy.get(n), t = l?.length === 1 && l[0]; if (!t || t === f || n.length < 3 || f.mod.out.has(t.mod)) continue; hid ??= new Set([...f.globals, ...f.fns.flatMap(x => [...x.locals])]); if (!hid.has(n) && !t.fns.some(x => x.name === n && !x.parent)) dep(f.mod, t.mod, n); } }
 
   // haritada görünecek fonksiyonlar: adı olan ve başka bir adlı fonksiyonun içinde kalmayanlar
   const vis = x => !x.parent || (x.parent.cb && !x.cb && vis(x.parent)) || (x.parent.iife || x.cls && !x.cb && x.cls !== x.parent.cls) && vis(x.parent);
@@ -126,8 +139,8 @@ function wireGiven(f, join) {
   const under = (x, p) => { for (; x; x = x.parent) if (x === p) return true; return false; };
   for (const fn of f.fns) { let text; const done = new Set; for (const c of fn.calls) {
     if (!c.to || c.recv || done.has(c.to)) continue; done.add(c.to); const inner = new Map(c.to.file.fns.filter(x => x.parent === c.to && !x.cb && x.kind !== 'top').map(x => [x.name, x])); if (!inner.size) continue;
-    text ??= linesOf(f).slice(fn.l1 - 1, fn.l2).join('\n'); const got = new Map, objs = new Set; for (const m of text.matchAll(new RegExp(`\\b(?:const|let|var)\\s+(\\{[^{}]*\\}|[\\w$]+)\\s*=\\s*(?:await\\s+)?${c.name.replace(/\$/g, '\\$')}\\s*(?:<[^()]*>)?\\(`, 'g'))) { if (m[1][0] !== '{') { objs.add(m[1]); continue; } for (const p of m[1].slice(1, -1).split(',')) { const q = /^\s*([\w$]+)\s*(?::\s*([\w$]+))?/.exec(p); if (q && inner.has(q[1])) got.set(q[2] || q[1], inner.get(q[1])); } }
-    if (got.size || objs.size) for (const g of f.fns) if (under(g, fn)) { for (const k of g.calls) { const to = !k.to && (k.recv ? objs.has(k.recv) && inner.get(k.name) : got.get(k.name)); if (to && to !== g) { k.to = to; join(g, to); } } for (const r of g.refs) { const to = got.get(r); if (to && !g.out.has(to) && !g.params.includes(r)) join(g, to); } }
+    text ??= linesOf(f).slice(fn.l1 - 1, fn.l2).join('\n'); const got = new Map, objs = new Set; for (const m of text.matchAll(new RegExp(`(?:\\b(?:const|let|var)\\s+|,\\s*)(\\{[^{}]*\\}|[\\w$]+)\\s*=\\s*(?:[^;=?]{1,60}\\?\\s*)?(?:await\\s+)?${c.name.replace(/\$/g, '\\$')}\\s*(?:<[^()]*>)?\\(`, 'g'))) { if (m[1][0] !== '{') { objs.add(m[1]); continue; } for (const p of m[1].slice(1, -1).split(',')) { const q = /^\s*([\w$]+)\s*(?::\s*([\w$]+))?/.exec(p); if (q && inner.has(q[1])) got.set(q[2] || q[1], inner.get(q[1])); } }
+    if (got.size || objs.size) for (const g of f.fns) if (under(g, fn)) { for (const k of g.calls) { const to = !k.to && (k.recv ? objs.has(k.recv) && inner.get(k.name) : got.get(k.name)); if (to && to !== g) { k.to = to; join(g, to); } else if (k.recv && objs.has(k.recv)) k.maybe = null; } for (const r of g.refs) { const to = got.get(r); if (to && !g.out.has(to) && !g.params.includes(r)) join(g, to); } }
   } }
 }
 

@@ -33,7 +33,7 @@ function buildFlow(fn, opt) { // opt: {plain, open:Set, box(cls, html, lines) ->
     const key = fn.id + ':' + nid++, open = opt.open.has(key), max = 5, show = open || b.length <= max + 1 ? b : b.slice(0, max);
     const html = note(b[0]) + show.map(n => {
       if (n.k === 'def') return `<p><b>tanımla</b><span>${n.fns.map(f => `<a class="go" data-fn="${f.id}" role="button" tabindex="0">${esc(f.name)}</a>`).join(', ')}</span></p>`;
-      const s = opt.plain ? X.step(n) : { tag: '', text: '' }; return line(s.tag, s.text, n);
+      return opt.plain ? X.split(n).map(q => { const s = X.step(q); return line(s.tag, s.text, q); }).join('') : line('', '', n);
     }).join('') + (show.length < b.length ? `<button class="more" data-open="${key}">${b.length - max} adım daha</button>` : '');
     return { t: 'leaf', el: box('step', html, [b[0].l1, b[b.length - 1].l2]) };
   }

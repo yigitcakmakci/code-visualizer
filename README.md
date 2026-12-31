@@ -3,7 +3,7 @@
 Bir yazılım projesinin klasörünü okunabilir bir haritaya çevirir. Amaç, yazı kalabalığına girmeden kodun ne yaptığını görmek.
 
 1. **Harita:** Dosyalar bloklar halinde, klasörler bölge bölge. Her blokta ne yaptığını anlatan tek cümle var. Büyük projelerde önce klasörler görünür.
-2. **Dosyanın içi:** Dosyadaki fonksiyonlar ve birbirlerini nasıl çağırdıkları. Başka dosyalardan gelenler ve oralara gidenler silik görünür.
+2. **Dosyanın içi:** Dosyadaki fonksiyonlar ve birbirlerini nasıl çağırdıkları. Başka dosyalardan gelenler ve oralara gidenler silik görünür. Dosya çok büyükse (30'dan fazla fonksiyon) önce bölümleri görünür, bir bölüme girince fonksiyonları açılır.
 3. **Adımlar:** Bir fonksiyon adım adım ne yapıyor, nerede karar veriyor, nerede tekrar ediyor, hata olursa ne oluyor? Üstte onu çağıranlar, altta onun çağırdıkları silik durur.
 4. **Kod:** Bir adıma tıklayınca ilgili satırlar sağda işaretlenir.
 
@@ -14,6 +14,8 @@ Okuduğu diller: JavaScript, TypeScript, Python, Go, PHP, C#, Java, C ve C++ (`.
 Kurulum gerekmez. `index.html` dosyasını Chrome ya da Edge ile aç, sonra **Klasör aç** düğmesine bas veya klasörü pencereye sürükle. İlk açılışta küçük bir örnek proje görünür.
 
 Kod yalnız tarayıcının içinde okunur, hiçbir yere gönderilmez.
+
+Sağda önce projenin ne yaptığı yazar. Bu yazı projenin README dosyasından alınır, yoksa `package.json`, sayfa tanıtımı ya da başlangıç dosyasının açıklamasından. Büyük projelerde harita uzaktan açılır ve bloklarda yalnız adlar görünür; yaklaşınca cümleleri de gelir.
 
 ## Baştan okumak
 
@@ -34,7 +36,7 @@ Kod yalnız tarayıcının içinde okunur, hiçbir yere gönderilmez.
 - **Buradan oku:** Seçtiğin bloktan başlar.
 - **Kapatıp açmak:** Aynı düğme okumayı kapatır. Yeniden açınca kaldığın duraktan sürdürebilir ya da baştan başlayabilirsin.
 
-Uzun projelerde ana yol en çok 16 duraktır, kalanlara yan yollardan ulaşılır.
+Uzun projelerde ana yol en çok 16 duraktır, kalanlara yan yollardan ulaşılır. Duraklar tek dosyada toplanmaz, projenin önemli dosyalarına yayılır.
 
 ## Blok olan ve olmayan dosyalar
 
@@ -48,6 +50,7 @@ Dosyanın türüne değil, projede ne iş yaptığına bakılır.
 
 - **Boy:** Ana parçalar büyük, küçük yardımcılar küçük ve soluk.
 - **Oklar:** Önce yalnız ana yol görünür. Bir bloğun üstüne gelince onun bütün okları çıkar: mavi gittiği, turuncu geldiği yer. **Tüm oklar** hepsini açar.
+- **Bölümler:** Büyük dosyanın bölümleri önce kodun içindeki başlıklardan (`---- çizim ----` gibi) alınır. Başlık yoksa sınıflara, o da yoksa birbirini çağıran fonksiyonlara göre ayrılır.
 - **Ok yazısı:** Okun ne taşıdığı. Oka tıklayınca hangi işlerin çağrıldığı, ne gidip ne döndüğü sağda yazar.
 - **Semboller:** Bloğun türü (başlangıç, hesap, kayıt, mesaj...). Yanında `?` varsa emin olunmayan bir tahmindir. Yanlışsa bloğu seçip sağdaki sembole tıkla, değiştir.
 
@@ -66,7 +69,7 @@ Dosyanın türüne değil, projede ne iş yaptığına bakılır.
 | Yerleri baştan dizmek | **Düzenle** |
 | Gezinmek | Boş yeri sürükle ya da fare tekerleği |
 | Yakınlaşmak | `Ctrl` + tekerlek, `+` / `-`, `0` sığdırır |
-| Aramak | `/` |
+| Aramak | `/`; addan, açıklamadan ya da yaptığı işten bulur ("okları çiz", "ödeme" gibi) |
 | Kodu değiştirdikten sonra güncellemek | **Yenile** (Chrome ve Edge) |
 | Sade anlatım yerine gerçek kodu görmek | Adımlarda **Kodu göster** |
 
@@ -75,7 +78,7 @@ Taşıdığın yerler, notların ve değiştirdiğin semboller yalnız bu taray�
 ## Bilmen gerekenler
 
 - Okuyucu bir derleyici değildir. Hangi fonksiyonun çağrıldığını addan, içe aktarmalardan ve türlerden çıkarır. Emin olamadığı bağlantıyı çizmez, bu yüzden bazı oklar eksik olabilir.
-- Blok cümlesi önce koddaki açıklamadan alınır. Açıklama yoksa kodun yapısından çıkarılır ve sağda bu yazar. Okların üstündeki sözcükler girdi adlarından çevrilir, bazen kaba kalabilir.
+- Blok cümlesi önce koddaki açıklamadan alınır. Açıklama yoksa adından ve kodun yapısından çıkarılır ve bu yanında yazar. Okların üstündeki sözcükler girdi adlarından çevrilir, bazen kaba kalabilir.
 - `node_modules`, `vendor`, `venv`, `bin`, `obj`, `build`, `dist`, `Library` gibi üretilmiş ya da dışarıdan alınmış klasörler, sıkıştırılmış dosyalar ve 700 KB'tan büyük dosyalar atlanır. Resim gibi okunmayan dosyalar haritada görünmez, sağda sayılarıyla yazar.
 - Okuma sırası kodun yazılışından çıkarılır, program çalıştırılmaz. Kararlara göre değişen yollarda en olası ana yolu izler, ötekiler yan yolda kalır.
 - C ve C++'ta `#if / #else` bloklarının yalnız ilk dalı gösterilir.
@@ -86,13 +89,17 @@ Taşıdığın yerler, notların ve değiştirdiğin semboller yalnız bu taray�
 | --- | --- |
 | `index.html` | Sayfanın iskeleti |
 | `src/parser.js` | Kaynağı fonksiyonlara ve adımlara ayırır |
+| `src/outline.js` | Dosyanın bölüm başlıklarını, dışarı sunduğu işleri ve satır yanındaki açıklamaları bulur |
 | `src/langs.js` | Python, Go ve PHP'nin kendine özgü yazımı ve sade anlatımı |
 | `src/link.js` | Çağrıları ve dosya bağlarını bulur |
 | `src/roles.js` | HTML, CSS, JSON ve Makefile'ın rolünü ve kimin kullandığını bulur |
 | `src/explain.js` | Kod satırlarını sade etiketlere çevirir |
 | `src/symbols.js` | Bloğun ne iş yaptığını tahmin eder ve sembolünü seçer |
+| `src/names.js` | Koddaki adları sade söze çevirir: `findProduct`, "Ürünü bulur" |
 | `src/story.js` | Önem, tek cümleler, ana yol, bölgeler ve silik komşular |
 | `src/read.js` | Rehberli okuma: durakların sırası, yan yollar, her durağın anlatımı |
+| `src/about.js` | Projenin tanıtımı (README) ve arama |
+| `src/parts.js` | Büyük dosyanın içini bölümlere ayırır |
 | `src/graph.js` | Blokları katmanlara dizer, ok biçimlerini çizer |
 | `src/route.js` | Okları blokların çevresinden dolaştırır |
 | `src/flow.js` | Adım şemasını kurar ve yerleştirir |
