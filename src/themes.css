@@ -1,0 +1,88 @@
+/* Üç ana tema. Ad listesi style.css'in başında; buradakiler onları doldurur ve kutu biçimlerini değiştirir. */
+
+/* ---------- Cyberpunk: karanlık şehir, tek sinyal rengi (asit sarısı), ince neon hatlar ---------- */
+:root[data-look=siber] {
+  color-scheme: dark; --bg: #07090e; --ink: #f2f5f7; --soft: #a9b8c7;
+  --card: #0e141d; --cink: #f2f5f7; --csoft: #a9b8c7; --clink: #6fe9ff; --cline: #3d5a75;
+  --wire: #8a9fb4; --green: #3dffa2; --red: #ff6478; --blue: #6fe9ff; --hex: #f5e10b; --hexline: #f5e10b; --start: #ff4d72; --on: #07090e;
+  --side: #0b0f16; --sink: #f2f5f7; --ssoft: #a9b8c7; --sline: #263648; --slink: #6fe9ff; --codebg: #07090e; --sel: #37350c; --kw: #6fe9ff; --str: #8dffbf; --numc: #ff9dba;
+  --bar: #07090e; --barink: #f2f5f7; --btn: #f5e10b; --btnink: #07090e; --head: Bahnschrift, "DIN Condensed", "Avenir Next Condensed", var(--text);
+  --c0: #25e6ff; --c1: #ff3d8b; --c2: #f5e10b; --c3: #3dffa2; --c4: #ff8a2b; --c5: #a98bff; --c6: #ff5f5f; --c7: #c9dcff;
+  --lw: 3px; --bw: 0px; --br: 0px; --chip: polygon(0 0, calc(100% - 13px) 0, 100% 13px, 100% 100%, 13px 100%, 0 calc(100% - 13px))
+}
+[data-look=siber] header { border-bottom: 1px solid var(--sline) }
+[data-look=siber] #home { font-stretch: 85%; font-size: 23px } [data-look=siber] #home::before { width: 24px; height: 24px; border: 0; border-radius: 0; background: var(--btn); clip-path: polygon(0 0, 100% 0, 100% 62%, 62% 100%, 0 100%, 0 62%, 46% 62%, 46% 38%, 0 38%) } [data-look=siber] #home:hover::before { rotate: 90deg }
+[data-look=siber] #q { background: #131b27; color: var(--ink); border-radius: 0; box-shadow: inset 0 0 0 1px var(--cline) } [data-look=siber] #q::placeholder { color: var(--soft) }
+[data-look=siber] #open, [data-look=siber] .quest [data-next] { border-radius: 0; clip-path: polygon(0 0, calc(100% - 11px) 0, 100% 11px, 100% 100%, 11px 100%, 0 calc(100% - 11px)) } [data-look=siber] :is(#reload, #hits, #hits button, #crumbs button, #prog, .track, .track u, .sampleNote, #say, .bar) { border-radius: 0 }
+[data-look=siber] .track { height: 6px }
+[data-look=siber] #stage::before { background: url(city.svg) repeat-x calc(var(--px, 0px) * .3) 100% / auto var(--sky, 360px), radial-gradient(95% 70% at 60% 104%, #ff2e5e66, #ff2e5e1c 55%, transparent 80%) }
+[data-look=siber] #title { left: 20px; padding: 10px 0; background: none } [data-look=siber] #title h1 { font-stretch: 78%; font-size: 40px; line-height: 1.05; animation: glitch .42s steps(1) } [data-look] .still #title h1 { animation: none } [data-look=siber] #title p { text-shadow: 0 0 6px var(--bg), 0 0 2px var(--bg) }
+@keyframes glitch { 0% { text-shadow: 5px 0 #ff3d8b, -5px 0 #25e6ff; translate: -4px 0; opacity: .5 } 22% { text-shadow: -4px 0 #ff3d8b, 4px 0 #25e6ff; translate: 3px 0; opacity: 1 } 44% { text-shadow: none; translate: 0 0 } 62% { text-shadow: 3px 0 #ff3d8b, -2px 0 #25e6ff; translate: 1px 0 } 78%, 100% { text-shadow: none; translate: 0 0 } }
+[data-look=siber] #say { background: #07090ef2; color: var(--ink); border: 1px solid var(--btn) } [data-look=siber] #say b { color: var(--btn) } [data-look=siber] #tools > div { border: 1px solid var(--cline); border-radius: 0 }
+[data-look=siber] #cheer { border-radius: 0; clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 20px 100%, 0 calc(100% - 20px)); font-stretch: 85%; font-size: 30px }
+/* kutu: dış katman hattın rengi, iç katman karanlık; köşeleri kesik */
+[data-look=siber] .n:not(.type) { background: none; padding: 12px 18px 13px 16px; isolation: isolate } [data-look=siber] .n:not(.type)::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--c); clip-path: var(--chip) }
+[data-look=siber] .n .orb { display: block; position: absolute; inset: 1.5px; z-index: -1; background: color-mix(in srgb, var(--c) 9%, #0a0f17); clip-path: var(--chip); transition: background .15s } [data-look=siber] .n:hover .orb, [data-look=siber] .n.hot .orb { background: color-mix(in srgb, var(--c) 24%, #0a0f17) } [data-look=siber] .n.dir .orb { background: color-mix(in srgb, var(--c) 26%, #0a0f17) }
+[data-look=siber] .n.dir { --ink: var(--cink); --soft: #cfdae4 } [data-look=siber] .n b { font-family: var(--head); font-size: 18px; font-weight: 600 } [data-look=siber] .n .st { border-radius: 0; background: var(--btn); color: var(--btnink) } [data-look=siber] .n .track { height: 4px } [data-look=siber] .n.dir .track u { background: var(--c) }
+[data-look=siber] .n.type { border: 1px dashed var(--cline); background: #0a0f17 } [data-look=siber] .n.seen::after { border-radius: 0; right: -7px; top: -9px; width: 24px; height: 24px; line-height: 24px; clip-path: polygon(0 0, 70% 0, 100% 30%, 100% 100%, 30% 100%, 0 70%) }
+[data-look=siber] .n:not(.type):hover, [data-look=siber] .n.hot { transform: none } [data-look=siber] .n:not(.type):active { transform: translateY(2px) }
+[data-look=siber] .boxes > .n { animation: boot .4s cubic-bezier(.2, .8, .2, 1) backwards; animation-delay: var(--d) } @keyframes boot { from { clip-path: inset(-14px 100% -14px -14px); opacity: .3 } to { clip-path: inset(-14px) } }
+/* hat: opak hale hem ışıltı verir hem kesişen hatları ayırır */
+[data-look=siber] .ec { stroke: color-mix(in srgb, var(--c) 20%, var(--bg)); stroke-width: 11px } [data-look=siber] .run { stroke-width: 3px; stroke-linecap: butt; stroke-dasharray: 26 214 } [data-look=siber] .hot .e { stroke-width: 4px } [data-look=siber] .hot .run { stroke-width: 4px }
+[data-look=siber] :is(.f.step, .f.start, .f.end, .f.fin, .f.tag) { background: none; border: 0; border-radius: 0; isolation: isolate; padding: 10px 18px } [data-look=siber] :is(.f.step, .f.start, .f.end, .f.fin, .f.tag)::before, [data-look=siber] :is(.f.step, .f.start, .f.end, .f.fin, .f.tag)::after { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--k1, var(--cline)); clip-path: var(--chip) } [data-look=siber] :is(.f.step, .f.start, .f.end, .f.fin, .f.tag)::after { inset: 1.5px; background: var(--k2, var(--card)) }
+[data-look=siber] .f.start { --k1: var(--start); --k2: var(--start); font-size: 21px } [data-look=siber] .f.fin, [data-look=siber] .f.end { --k1: var(--ink); --k2: #1a2431; color: var(--ink) } [data-look=siber] .f.end.bad { --k1: var(--red); --k2: #3a0f18 } [data-look=siber] .f.end.soft { --k1: var(--soft); --k2: var(--card) } [data-look=siber] .f.tag { --k1: var(--hex); --k2: var(--hex) } [data-look=siber] .f.tag.else { --k1: var(--soft); --k2: var(--card) }
+[data-look=siber] .fr { border-width: 1.5px; border-radius: 0; background: color-mix(in srgb, var(--k) 6%, transparent) } [data-look=siber] .wires .w { stroke-width: 2.5 }
+
+/* ---------- Samimi: küçük bir kasaba; her kutunun bir yüzü var, bakılmayanlar uyuyor ---------- */
+:root[data-look=samimi] {
+  color-scheme: light; --bg: #ffe6dc; --ink: #43253b; --soft: #74495f;
+  --card: #fff; --cink: #43253b; --csoft: #74495f; --clink: #a82c63; --cline: #f0b7a5;
+  --wire: #74495f; --green: #17693f; --red: #b12a2a; --blue: #2756ab; --hex: #ffc94a; --hexline: #ffc94a; --start: #ff9a86; --on: #43253b;
+  --side: #fff8f4; --sink: #43253b; --ssoft: #74495f; --sline: #f2cfc2; --slink: #a82c63; --codebg: #fff; --sel: #ffe9ad; --kw: #2756ab; --str: #17693f; --numc: #a82c63;
+  --bar: #fff8f4; --barink: #43253b; --btn: #ff9a86; --btnink: #43253b; --head: ui-rounded, Candara, "Trebuchet MS", var(--text);
+  --c0: #e4573f; --c1: #1f8a7d; --c2: #c07c00; --c3: #4470d6; --c4: #c2468e; --c5: #5d8f22; --c6: #8a60c8; --c7: #a5633a;
+  --lw: 6px; --bw: 3px; --br: 26px
+}
+[data-look=samimi] #home { font-size: 24px } [data-look=samimi] #home::before { width: 34px; height: 34px; border: 0; background: var(--btn) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34'%3E%3Cg fill='%2343253b'%3E%3Ccircle cx='11.5' cy='14' r='2.4'/%3E%3Ccircle cx='22.5' cy='14' r='2.4'/%3E%3C/g%3E%3Cpath d='M11 20.5q6 6.5 12 0' fill='none' stroke='%2343253b' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E") } [data-look=samimi] #home:hover::before { rotate: -14deg }
+[data-look=samimi] #q { box-shadow: inset 0 0 0 2px var(--sline); border-radius: 22px; padding: 0 18px } [data-look=samimi] :is(#open, #reload, .quest [data-next]) { border-radius: 22px } [data-look=samimi] :is(#tools > div) { border-radius: 22px } [data-look=samimi] #hits { border-radius: 18px } [data-look=samimi] .sampleNote { background: #ffe0a0; border-radius: 18px }
+[data-look=samimi] #stage::before { background: url(town.svg) repeat-x calc(var(--px, 0px) * .3) 100% / auto var(--sky, 360px) }
+[data-look=samimi] #title { background: color-mix(in srgb, var(--bg) 85%, transparent); border-radius: 20px } [data-look=samimi] #title h1 { font-size: 36px; animation: hop .5s cubic-bezier(.3, 1.8, .5, 1) } @keyframes hop { from { translate: 0 14px; opacity: 0 } }
+[data-look=samimi] #say { border-radius: 20px; padding: 12px 20px } [data-look=samimi] #cheer { border-radius: 30px; font-size: 28px }
+[data-look=samimi] .n:not(.type) { width: 252px; min-height: 68px; padding: 11px 16px 12px 64px; border-color: var(--c) } [data-look=samimi] .n b { font-size: 17px } [data-look=samimi] .n.dir { background: color-mix(in srgb, var(--c) 16%, #fff); --ink: var(--cink); --soft: var(--csoft) } [data-look=samimi] .n.dir .track u { background: var(--c) }
+[data-look=samimi] .n:not(.type):hover { transform: scale(1.05) rotate(-1deg) } [data-look=samimi] .n .st { background: #ffe0a0; color: var(--cink); border-radius: 10px; padding: 0 9px } [data-look=samimi] .n.seen::after { color: #fff }
+[data-look=samimi] .n .orb { display: block; position: absolute; left: 11px; top: 11px; width: 42px; height: 42px; border-radius: 50%; background: color-mix(in srgb, var(--c) 34%, #fff) }
+[data-look=samimi] .n .orb::before { content: ""; position: absolute; left: 10px; top: 14px; width: 22px; height: 8px; background: radial-gradient(circle at 4px 4px, var(--cink) 3px, transparent 3.5px), radial-gradient(circle at 18px 4px, var(--cink) 3px, transparent 3.5px); animation: blink 4.6s infinite; animation-delay: var(--d) } @keyframes blink { 0%, 94%, 100% { scale: 1 } 97% { scale: 1 .1 } }
+[data-look=samimi] .n .orb::after { content: ""; position: absolute; left: 14px; top: 25px; width: 10px; height: 5px; border: solid var(--cink); border-width: 0 2px 2px; border-radius: 0 0 9px 9px }
+[data-look=samimi] .n:not(.seen):not(.part):not(:hover):not(.hot) .orb::before { height: 6px; top: 18px; background: radial-gradient(circle at 4px 0, transparent 2.4px, var(--cink) 2.8px 4px, transparent 4.4px) 0 0 / 11px 6px no-repeat, radial-gradient(circle at 7px 0, transparent 2.4px, var(--cink) 2.8px 4px, transparent 4.4px) 11px 0 / 11px 6px no-repeat; animation: none } [data-look=samimi] .n:not(.seen):not(.part):not(:hover):not(.hot) .orb::after { left: 18px; top: 28px; width: 6px; height: 0; border-width: 0 0 2px; border-radius: 0 }
+[data-look=samimi] .run { stroke: #fff; stroke-width: 5px; stroke-dasharray: .1 239.9 } [data-look=samimi] .e { stroke-linecap: round }
+[data-look=samimi] .f.step { border-radius: 20px; padding: 11px 17px } [data-look=samimi] .fr { border-radius: 28px } [data-look=samimi] .f.start { font-size: 21px }
+
+/* ---------- Modern: açık gri zemin, beyaz kartlar, siyah yazı, tek vurgu (turuncu) ---------- */
+:root[data-look=modern] {
+  color-scheme: light; --bg: #eceef1; --ink: #14171a; --soft: #525a63;
+  --card: #fff; --cink: #14171a; --csoft: #5a626b; --clink: #b23806; --cline: #fff;
+  --wire: #6b747d; --green: #0b6e44; --red: #bd2525; --blue: #1f4cbc; --hex: #14171a; --hexline: #14171a; --hexink: #fff; --start: #ff5a1f; --on: #14171a;
+  --side: #fff; --sink: #14171a; --ssoft: #5a626b; --sline: #e2e5e9; --slink: #b23806; --codebg: #f6f7f8; --sel: #ffe4d6; --kw: #1f4cbc; --str: #0b6340; --numc: #9c2277;
+  --bar: #fff; --barink: #14171a; --btn: #14171a; --btnink: #fff; --head: "Segoe UI Variable Display", "SF Pro Display", "Helvetica Neue", "Segoe UI", var(--text);
+  --c0: #ff5a1f; --c1: #1f4cbc; --c2: #0c8f5c; --c3: #b0279c; --c4: #bd8000; --c5: #0a8aa6; --c6: #7449db; --c7: #14171a;
+  --lw: 2.5px; --bw: 0px; --br: 14px; --from: .95
+}
+[data-look=modern] header { border-bottom: 1px solid var(--sline) } [data-look=modern] #home { letter-spacing: -.02em; font-weight: 600 } [data-look=modern] #home::before { width: 14px; height: 14px; border: 0; background: var(--c0) } [data-look=modern] #home:hover::before { scale: 1.5 }
+[data-look=modern] #q { background: #f1f3f5 } [data-look=modern] #open, [data-look=modern] #reload, [data-look=modern] .quest [data-next] { font-weight: 600 } [data-look=modern] #open:hover, [data-look=modern] .quest [data-next]:hover { scale: 1.02; background: #2b3036 }
+[data-look=modern] .track u, [data-look=modern] .bar { background: var(--c0) } [data-look=modern] .track { height: 5px } [data-look=modern] .quest .track { height: 8px }
+[data-look=modern] #stage::before { display: none } [data-look=modern] #title { left: 24px; top: 20px; padding: 8px 0; background: none } [data-look=modern] #title h1 { font-size: 38px; font-weight: 600; letter-spacing: -.03em; animation: rise .45s cubic-bezier(.2, .8, .2, 1) } @keyframes rise { from { translate: 0 10px; opacity: 0 } }
+[data-look=modern] #tools > div { border: 0; box-shadow: 0 1px 2px #14171a14, 0 6px 20px #14171a12 } [data-look=modern] .sampleNote { background: #f1f3f5; color: var(--ink) } [data-look=modern] #panel h2 { letter-spacing: -.02em; font-weight: 600 } [data-look=modern] .facts b { font-weight: 600; letter-spacing: -.03em }
+[data-look=modern] .n { padding: 14px 18px 15px; box-shadow: 0 1px 2px #14171a14, 0 8px 24px #14171a14; transition: opacity .15s, transform .2s cubic-bezier(.2, .8, .2, 1), box-shadow .2s } [data-look=modern] .n b { font-weight: 600; font-size: 16.5px; letter-spacing: -.01em }
+[data-look=modern] .n:not(.type):hover, [data-look=modern] .n.hot { transform: translateY(-3px); box-shadow: 0 0 0 2px var(--c), 0 14px 34px #14171a24 } [data-look=modern] .n:not(.type):active { transform: translateY(0) }
+[data-look=modern] .n .orb { display: block; float: left; width: 10px; height: 10px; margin: 6px 9px 0 0; border-radius: 50%; background: var(--c) } [data-look=modern] .n small { clear: left } [data-look=modern] .n .st { position: absolute; left: 16px; top: -11px; background: var(--ink); color: #fff; font-weight: 600; margin: 0 } [data-look=modern] .n .track { height: 4px }
+[data-look=modern] .n.dir { background: var(--card); --ink: var(--cink); --soft: var(--csoft); box-shadow: 0 1px 2px #14171a14, 0 8px 24px #14171a14, 5px 5px 0 -1px #fff, 5px 5px 0 0 #d3d8dd } [data-look=modern] .n.dir .track u { background: var(--c) } [data-look=modern] .n.type { background: none; border: 1.5px dashed #b4bbc3; box-shadow: none }
+[data-look=modern] .n.seen::after { right: 10px; top: 10px; width: 20px; height: 20px; font-size: 13px; line-height: 20px; color: #fff }
+[data-look=modern] .run { stroke-width: 4.5px; stroke: var(--c); stroke-dasharray: .1 239.9 } [data-look=modern] .ec { stroke-width: 9px } [data-look=modern] .boxes > * { animation-timing-function: cubic-bezier(.2, .8, .2, 1) }
+[data-look=modern] .f.step, [data-look=modern] .f.end.soft, [data-look=modern] .f.tag.else { border: 0; box-shadow: 0 1px 2px #14171a14, 0 6px 18px #14171a12 } [data-look=modern] .f.step { border-radius: 14px; padding: 12px 16px } [data-look=modern] :is(.f.hex, .f.tag:not(.else)) { color: var(--hexink); --ink: var(--hexink) } [data-look=modern] .f.start { border-radius: 14px; font-weight: 600 } [data-look=modern] .f.end, [data-look=modern] .f.fin { border-radius: 14px } [data-look=modern] .f.end:not(.soft):not(.bad), [data-look=modern] .f.fin { background: #cfd4da; color: var(--ink) } [data-look=modern] .f.end.bad { color: #fff }
+[data-look=modern] .fr { border-width: 1.5px; background: color-mix(in srgb, var(--k) 5%, transparent) } [data-look=modern] .wires .w { stroke-width: 2 } [data-look=modern] .f.sel { outline-color: var(--c0) }
+
+[data-look] #stage.flow::before { opacity: .5 }
+
+@media (max-width: 1000px) { #stage { --sky: 230px } [data-look=samimi] .n:not(.type) { width: 206px; padding-left: 58px } [data-look=siber] #title h1, [data-look=samimi] #title h1, [data-look=modern] #title h1 { font-size: 28px } }
+@media (max-width: 560px) { #looks { flex-wrap: wrap } [data-look=siber] #title h1, [data-look=samimi] #title h1, [data-look=modern] #title h1 { font-size: 24px } [data-look=siber] #title, [data-look=modern] #title { left: 14px; top: 8px } }
+@media (prefers-reduced-motion: reduce) { #title h1, .boxes > *, .n .orb::before { animation: none !important } }

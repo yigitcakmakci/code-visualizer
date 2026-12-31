@@ -1,9 +1,9 @@
 /* Ekran: klasör okuma, gezinme, harita, akış ve yan panel. */
 {
   const $ = s => document.querySelector(s), stage = $('#stage'), world = $('#world'), boxes = $('#boxes'), wires = $('#wires'), panel = $('#panel');
-  const S = { P: null, view: null, open: new Set, handle: null, z: 1, x: 0, y: 0, w: 0, h: 0, sample: false, nodes: [], look: store.get('cv-look', 'metro'), sound: store.get('cv-sound', '1') === '1', plain: store.get('cv-plain', '1') !== '0' };
+  const S = { P: null, view: null, open: new Set, handle: null, z: 1, x: 0, y: 0, w: 0, h: 0, sample: false, nodes: [], look: store.get('cv-theme', 'siber'), sound: store.get('cv-sound', '1') === '1', plain: store.get('cv-plain', '1') !== '0' };
   const FLAT = 24; // bu sayıya kadar dosyalar tek haritada, fazlası klasör klasör
-  if (!LOOKS[S.look]) S.look = 'metro'; const play = k => sound(k, S.look, S.sound);
+  if (!LOOKS[S.look]) S.look = 'siber'; const play = k => sound(k, S.look, S.sound);
   const num = n => n.toLocaleString('tr-TR');
   const fnTitle = f => (f.cls && f.kind !== 'top' && f.name !== f.cls ? f.cls + '.' : '') + f.name;
   const about = f => f.doc || hintFor(f);
@@ -94,10 +94,10 @@
   const mkEl = (cls, html, tag = 'div') => { const d = document.createElement(tag); d.className = cls; d.innerHTML = html; boxes.append(d); return d; };
   const put = (el, x, y, w, h) => { el.style.translate = `${x}px ${y}px`; if (S.view.t === 'fn') el.style.setProperty('--d', Math.round(Math.min(700, Math.max(0, y) * .4)) + 'ms'); if (w) { el.style.width = w + 'px'; el.style.height = h + 'px'; } };
   function draw(still) {
-    boxes.replaceChildren(); wires.replaceChildren(); S.nodes = []; stage.classList.remove('hov', 'busyMap'); stage.classList.toggle('still', !!still); say(''); const v = S.view; $('#mode').hidden = v.t !== 'fn'; for (const b of $('#mode').children) b.classList.toggle('on', (b.dataset.plain === '1') === S.plain);
+    boxes.replaceChildren(); wires.replaceChildren(); S.nodes = []; stage.classList.remove('hov', 'busyMap'); stage.classList.toggle('still', !!still); stage.classList.toggle('flow', S.view.t === 'fn'); say(''); const v = S.view; $('#mode').hidden = v.t !== 'fn'; for (const b of $('#mode').children) b.classList.toggle('on', (b.dataset.plain === '1') === S.plain);
     if (v.t === 'map') drawMap(v.scope); else if (v.t === 'mod') drawMod(v.m); else drawFn(v.f);
   }
-  const title = (h, p) => { $('#title h1').textContent = h; $('#title p').textContent = p; };
+  const title = (h, p) => { const t = document.createElement('h1'); t.textContent = h; $('#title h1').replaceWith(t); $('#title p').textContent = p; };
 
   const say = html => { $('#say').hidden = !html; if (html) $('#say').innerHTML = html; };
   function paint(nodes, edges) { // her kutuya bir renk; yan yana giden hatlar aynı rengi almasın
@@ -107,7 +107,7 @@
   }
 
   function graph(nodes, edges, looseTitle, words) { // nodes: {el, to, name, key}; words: [çıkan okların adı, gelen okların adı]
-    const L = LOOKS[S.look]; for (const n of nodes) { n.w = n.el.offsetWidth; n.h = n.el.offsetHeight; const o = n.el.querySelector('.orb'); n.pw = o?.offsetWidth || 0; n.cy = n.pw ? o.offsetTop + o.offsetHeight / 2 : 0; }
+    const L = LOOKS[S.look]; for (const n of nodes) { n.w = n.el.offsetWidth; n.h = n.el.offsetHeight; const o = L.orb && n.el.querySelector('.orb'); n.pw = o?.offsetWidth || 0; n.cy = n.pw ? o.offsetTop + o.offsetHeight / 2 : 0; }
     const aw = stage.clientWidth - 48, ah = stage.clientHeight - 190, size = g => Math.min(1.1, aw / g.w, ah / g.h), side = layoutGraph(nodes, edges, aw), down = layoutGraph(nodes, edges, aw, true), tall = size(down) > size(side) * 1.15 || size(side) < .72 && aw / down.w > aw / side.w * 1.15, g = tall ? down : layoutGraph(nodes, edges, aw); S.tall = tall; paint(nodes, edges);
     stage.classList.toggle('busyMap', edges.length > 90); edges.forEach((e, i) => e.i = i);
     wires.innerHTML = g.nets.map(t => {
@@ -171,7 +171,7 @@
   stage.addEventListener('pointerdown', e => { if (e.target.closest('#tools') || e.button) return; pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 1) moved = 0; });
   addEventListener('pointermove', e => { const p = pts.get(e.pointerId); if (!p) return; const q = [e.clientX, e.clientY]; if (pts.size === 2) { const o = [...pts].find(([k]) => k !== e.pointerId)[1], r = stage.getBoundingClientRect(), d0 = Math.hypot(p[0] - o[0], p[1] - o[1]), d1 = Math.hypot(q[0] - o[0], q[1] - o[1]); zoom(d1 / (d0 || 1), (q[0] + o[0]) / 2 - r.left, (q[1] + o[1]) / 2 - r.top); moved = 9; } else { moved += Math.abs(q[0] - p[0]) + Math.abs(q[1] - p[1]); if (moved > 5) { stage.classList.add('drag'); S.x += q[0] - p[0]; S.y += q[1] - p[1]; apply(); } } pts.set(e.pointerId, q); });
   const drop = e => { pts.delete(e.pointerId); if (!pts.size) stage.classList.remove('drag'); }; addEventListener('pointerup', drop); addEventListener('pointercancel', drop);
-  let W0 = 0; const sizeWatch = new ResizeObserver(() => { if (S.view && Math.abs(stage.clientWidth - W0) > 40) fit(true); W0 = stage.clientWidth; }); sizeWatch.observe(stage);
+  let W0 = 0; const sizeWatch = new ResizeObserver(() => { if (S.view && Math.abs(stage.clientWidth - W0) > 40) S.view.t === 'fn' ? fit(true) : draw(true); W0 = stage.clientWidth; }); sizeWatch.observe(stage);
 
   /* ---------- tıklama ---------- */
   const fnById = id => { for (const f of S.P.files) for (const x of f.fns) if (x.id === +id) return x; };
@@ -207,9 +207,9 @@
     stage.append(d); setTimeout(() => d.remove(), 2600); setTimeout(() => play('done'), 160); confetti(stage, stage.clientWidth / 2, stage.clientHeight * .42, end ? 120 : 46);
   }
   $('#prog').onclick = onward;
-  $('#looks').innerHTML = Object.entries(LOOKS).map(([k, l]) => `<button data-set="${k}">${l.name}</button>`).join('');
-  const dress = () => { document.documentElement.dataset.look = S.look; for (const b of $('#looks').children) { const on = b.dataset.set === S.look; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } $('#mute').textContent = S.sound ? 'Ses açık' : 'Ses kapalı'; };
-  $('#looks').onclick = e => { const k = e.target.closest('button')?.dataset.set; if (!k || k === S.look) return; S.look = k; store.set('cv-look', k); dress(); play('look'); if (S.view) draw(); };
+  $('#looks').innerHTML = Object.entries(LOOKS).map(([k, l]) => `<button data-set="${k}"${l.old ? ' class="old"' : ''}>${l.name}</button>`).join('') + '<button data-more aria-expanded="false">Eskiler</button>';
+  const dress = () => { document.documentElement.dataset.look = S.look; for (const b of $('#looks').querySelectorAll('[data-set]')) { const on = b.dataset.set === S.look; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } $('#mute').textContent = S.sound ? 'Ses açık' : 'Ses kapalı'; };
+  $('#looks').onclick = e => { const more = e.target.closest('[data-more]'); if (more) { more.setAttribute('aria-expanded', $('#looks').classList.toggle('more')); return; } const k = e.target.closest('button')?.dataset.set; if (!k || k === S.look) return; S.look = k; store.set('cv-theme', k); dress(); play('look'); if (S.view) draw(); };
   $('#mute').onclick = () => { S.sound = !S.sound; store.set('cv-sound', S.sound ? '1' : '0'); dress(); play('tap'); };
   const countUp = () => { if (!S.fresh || calm()) return; S.fresh = false; const l = [...panel.querySelectorAll('.facts b')].map(b => [b, b.textContent, +b.textContent.replace(/\D/g, '')]), t0 = performance.now(), f = t => { const k = Math.min(1, (t - t0) / 900), z = 1 - (1 - k) ** 3; for (const [b, s, n] of l) b.textContent = k === 1 ? s : num(Math.round(n * z)); if (k < 1 && l[0]?.[0].isConnected) requestAnimationFrame(f); }; requestAnimationFrame(f); };
 

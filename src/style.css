@@ -52,9 +52,9 @@ header { display: flex; align-items: center; gap: 14px; padding: 8px 16px; backg
 #home::before { content: ""; width: 26px; height: 26px; flex: none; border-radius: 50%; border: 6px solid var(--c0); background: var(--barink); transition: rotate .5s cubic-bezier(.3, 1.6, .5, 1), scale .3s }
 #home:hover::before { rotate: 180deg; scale: 1.12 }
 #crumbs { flex: 1; display: flex; gap: 2px; overflow: hidden; white-space: nowrap; font-size: 15px }
-#crumbs button { padding: 8px 6px; overflow: hidden; text-overflow: ellipsis; border-radius: 6px } #crumbs button:hover { background: #ffffff26 }
+#crumbs button { padding: 8px 6px; overflow: hidden; text-overflow: ellipsis; border-radius: 6px } #crumbs button:hover { background: color-mix(in srgb, currentColor 15%, transparent) }
 #crumbs button:last-child { font-weight: 700; flex-shrink: 0; max-width: 60% } #crumbs i { font-style: normal; opacity: .6; align-self: center }
-#prog { flex: none; display: grid; gap: 5px; padding: 6px 8px; border-radius: 8px; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.2; text-align: left } #prog:hover { background: #ffffff1f }
+#prog { flex: none; display: grid; gap: 5px; padding: 6px 8px; border-radius: 8px; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.2; text-align: left } #prog:hover { background: color-mix(in srgb, currentColor 12%, transparent) }
 .track { display: block; width: 150px; height: 9px; border-radius: 5px; background: color-mix(in srgb, currentColor 22%, transparent); overflow: hidden } .track u { display: block; height: 100%; border-radius: 5px; background: var(--btn); transition: width .7s cubic-bezier(.2, .9, .3, 1) }
 #find { position: relative; width: 240px }
 #q { width: 100%; height: 44px; padding: 0 12px; border: 0; border-radius: 8px; background: #fff; color: #111418 } #q::placeholder { color: #5b636d }
@@ -83,7 +83,7 @@ main { flex: 1; display: flex; min-height: 0 }
 #tools { position: absolute; left: 16px; right: 16px; bottom: 16px; display: flex; flex-wrap: wrap; gap: 10px; pointer-events: none; z-index: 2 }
 #tools > div { display: flex; background: var(--side); color: var(--sink); border: 2px solid var(--sline); border-radius: 10px; overflow: hidden; pointer-events: auto }
 #tools button { min-width: 44px; height: 42px; padding: 0 13px; font-weight: 600 } #tools button:hover { background: color-mix(in srgb, currentColor 14%, transparent) } #tools button.on { background: var(--btn); color: var(--btnink) }
-#looks { margin-left: auto }
+#looks { margin-left: auto } #looks:not(.more) .old:not(.on) { display: none }
 #busy { position: absolute; inset: 0; display: grid; place-content: center; gap: 12px; background: var(--bg); text-align: center; z-index: 4 } #busy div { width: 260px; height: 10px; background: color-mix(in srgb, var(--ink) 20%, transparent); border-radius: 5px; overflow: hidden } #busy i { display: block; height: 100%; width: 0; background: var(--btn) }
 #drop { position: fixed; inset: 0; z-index: 20; display: grid; place-content: center; background: color-mix(in srgb, var(--bar) 90%, transparent); color: var(--barink); font: 700 34px var(--head); pointer-events: none }
 #cheer { position: absolute; left: 50%; top: 42%; translate: -50% -50%; padding: 16px 26px; border-radius: 16px; background: var(--btn); color: var(--btnink); font: 700 24px/1.25 var(--head); text-align: center; pointer-events: none; z-index: 5; animation: cheer 2.6s both } #cheer small { display: block; font: 500 15px/1.4 var(--text); margin-top: 2px }
@@ -111,7 +111,7 @@ main { flex: 1; display: flex; min-height: 0 }
 .hov .ec:not(.hot) { opacity: 0 } .hov .net > g:not(.hot) { opacity: .1 } .hov .net > g:not(.hot) .run { display: none } .hot .run { animation-duration: 1.4s } .hot .e { stroke-width: calc(var(--lw) + 1.5px) }
 
 /* açılırken kendini çizen harita */
-.boxes > * { animation: pop .42s cubic-bezier(.3, 1.5, .5, 1) backwards; animation-delay: var(--d, 0ms) } @keyframes pop { from { opacity: 0; scale: .6 } }
+.boxes > * { animation: pop .42s cubic-bezier(.3, 1.5, .5, 1) backwards; animation-delay: var(--d, 0ms) } @keyframes pop { from { opacity: 0; scale: var(--from, .6) } }
 .boxes > .fr, .boxes > .sep { animation-name: show } @keyframes show { from { opacity: 0 } }
 .e { animation: draw .7s ease-out backwards; animation-delay: var(--d) } @keyframes draw { from { stroke-dasharray: var(--len) var(--len); stroke-dashoffset: var(--len) } to { stroke-dasharray: var(--len) var(--len); stroke-dashoffset: 0 } }
 .eh, .w, .wh, .wl { animation: show .35s backwards; animation-delay: var(--d) } .eh { animation-delay: calc(var(--d) + .55s) } .net .run { opacity: .95; animation: run 2.4s linear infinite, show .5s backwards; animation-delay: 0s, 1.1s }

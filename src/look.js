@@ -1,9 +1,12 @@
 /* Görünümler, sesler, kutlama ve keşif ilerlemesi. */
-const LOOKS = { // r: hat köşesi, cut: 45 derece köşe, head: ok başı; gerisi seslerin tınısı
-  metro: { name: 'Metro', r: 20, cut: true, head: 9, wave: 'triangle', notes: [523, 659, 784, 1047], hold: .22, vol: .07 },
-  uzay: { name: 'Uzay', r: 44, head: 6, wave: 'sine', notes: [392, 587, 880, 1175], hold: .5, vol: .07 },
-  blok: { name: 'Bloklar', r: 0, head: 10, wave: 'square', notes: [330, 440, 554, 659], hold: .09, vol: .025 },
-  kesif: { name: 'Keşif', r: 28, head: 10, wave: 'sine', notes: [440, 554, 659, 880], hold: .15, vol: .09 }
+const LOOKS = { // r: hat köşesi, cut: 45 derece köşe, head: ok başı, orb: oklar yuvarlağa değer, old: ilk denemeler; gerisi seslerin tınısı
+  siber: { name: 'Cyberpunk', r: 16, cut: true, head: 7, wave: 'sawtooth', notes: [147, 220, 294, 440], hold: .2, vol: .05, soft: 900 },
+  samimi: { name: 'Samimi', r: 40, head: 11, wave: 'sine', notes: [523, 659, 784, 1047], hold: .13, vol: .08 },
+  modern: { name: 'Modern', r: 14, head: 7, wave: 'triangle', notes: [440, 587, 659, 880], hold: .08, vol: .05 },
+  metro: { old: true, name: 'Metro', r: 20, cut: true, head: 9, wave: 'triangle', notes: [523, 659, 784, 1047], hold: .22, vol: .07 },
+  uzay: { old: true, orb: true, name: 'Uzay', r: 44, head: 6, wave: 'sine', notes: [392, 587, 880, 1175], hold: .5, vol: .07 },
+  blok: { old: true, name: 'Bloklar', r: 0, head: 10, wave: 'square', notes: [330, 440, 554, 659], hold: .09, vol: .025 },
+  kesif: { old: true, name: 'Keşif', r: 28, head: 10, wave: 'sine', notes: [440, 554, 659, 880], hold: .15, vol: .09 }
 };
 const store = { get(k, d) { try { return localStorage.getItem(k) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { } } };
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -15,7 +18,7 @@ function sound(kind, look, on) {
   if (!on || !navigator.userActivation?.hasBeenActive) return;
   try {
     audio ??= new AudioContext; if (audio.state === 'suspended') audio.resume(); const L = LOOKS[look], t0 = audio.currentTime + .01;
-    for (const [n, at, k = 1] of SFX[kind]) { const o = audio.createOscillator(), g = audio.createGain(), t = t0 + at, d = L.hold * k; o.type = L.wave; o.frequency.value = L.notes[n]; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(L.vol, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + d + .05); o.connect(g).connect(audio.destination); o.start(t); o.stop(t + d + .08); }
+    for (const [n, at, k = 1] of SFX[kind]) { const o = audio.createOscillator(), g = audio.createGain(), t = t0 + at, d = L.hold * k; o.type = L.wave; o.frequency.value = L.notes[n]; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(L.vol, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + d + .05); let end = g; if (L.soft) { end = audio.createBiquadFilter(); end.frequency.value = L.soft; g.connect(end); } o.connect(g); end.connect(audio.destination); o.start(t); o.stop(t + d + .08); }
   } catch (e) { console.warn('Ses çalınamadı', e); }
 }
 
