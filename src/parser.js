@@ -173,7 +173,7 @@ function cleanComment(s) {
   let t = s.replace(/^\s*\/\*+!?|\*+\/\s*$/g, '').split('\n').map(l => l.replace(/^\s*(\/\/+[!<]?|\*+)\s?/, '').trim());
   const at = t.findIndex(l => /^[@\\](param|returns?|throws?|example|see|type|author|since|version)/i.test(l)); if (at >= 0) t = t.slice(0, at);
   t = t.filter(l => !/^[-=*_#~/\s]{3,}$/.test(l)).map(l => l.replace(/^[@\\](brief|summary|description|file|fileoverview)\s*/i, '').replace(/^[-=*#]{2,}\s*|\s*[-=*#]{2,}$/g, ''));
-  const r = t.join(' ').replace(/<\/?[a-zA-Z][^>]*>/g, ' ').replace(/\{@\w+\s+([^}]+)\}/g, '$1').replace(/\s+/g, ' ').trim();
+  const r = t.join(' ').replace(/<\/?(summary|remarks|para|param|returns?|see|seealso|c|code|value|example|exception|inheritdoc|typeparam|p|b|i|em|strong|br|ul|ol|li|pre|tt|a)\b[^>]*>/gi, ' ').replace(/\{@\w+\s+([^}]+)\}/g, '$1').replace(/\s+/g, ' ').trim();
   if (!r || /copyright|licen[sc]e|spdx|eslint|prettier|@ts-|istanbul|auto-?generated|<auto-|#(end)?region|noinspection|pragma/i.test(r)) return '';
   if (/[;{}]$/.test(r) || /^(if|for|while|return|const|let|var)\b.*[({=]/.test(r)) return '';
   return r;
@@ -213,14 +213,15 @@ function parse(path, src, lang) {
   }
 
   const mk = (o, ctx) => {
-    const f = { name: o.name, cls: o.cls ?? ctx.cls?.name ?? '', cb: !!o.cb, iife: !!o.iife, kind: o.kind || '', params: o.po != null ? params(o.po, o.pc) : [], s: o.start, e: o.end, l1: L1(o.start), l2: L2(o.end), body: [], calls: [], refs: new Set, parent: ctx.fn || null, doc: o.doc ?? docAt(o.docAt ?? o.start), async: V(o.start) === 'async' };
+    const f = { name: o.name, cls: o.cls ?? ctx.cls?.name ?? '', cb: !!o.cb, iife: !!o.iife, prop: !!o.prop, kind: o.kind || '', params: o.po != null ? params(o.po, o.pc) : [], s: o.start, e: o.end, l1: L1(o.start), l2: L2(o.end), body: [], calls: [], refs: new Set, locals: new Set, parent: ctx.fn || null, doc: o.doc ?? docAt(o.docAt ?? o.start), async: V(o.start) === 'async' };
+    if (o.po != null) js ? binds(o.po + 1, o.pc, f.locals) : f.params.forEach(x => f.locals.add(x));
     fns.push(f);
     const c = { kind: 'fn', fn: f, cls: ctx.cls };
     if (o.bo != null) f.body = list(o.bo + 1, o.be, c);
     else if (o.ea != null) f.body = [mkEnd('return', o.ea, o.ea, o.eb, c)];
     return f;
   };
-  const top = { name: 'Dosya açılınca çalışan kod', cls: '', kind: 'top', params: [], s: 0, e: N, l1: 1, l2: LS.length, body: [], calls: [], refs: new Set, parent: null, doc: '' };
+  const top = { name: 'Dosya açılınca çalışan kod', cls: '', kind: 'top', params: [], s: 0, e: N, l1: 1, l2: LS.length, body: [], calls: [], refs: new Set, locals: new Set, parent: null, doc: '' };
 
   function asi(k) {
     if (!nl(k)) return false;
@@ -279,9 +280,26 @@ function parse(path, src, lang) {
     flush(b); return r.filter(x => x && x !== 'void').slice(0, 12);
   }
 
+  /* [a, b) aralığında tanımlanan adlar: girdiler, const/let/var, { a, b: c } açılımları */
+  function binds(a, b, set, obj) {
+    let k = a, first = true;
+    while (k < b) {
+      const v = V(k); if (v === ',') { first = true; k++; continue; }
+      if (first) { if (v === '...' || MOD_JS.has(v) && id(k + 1)) { k++; continue; } first = false; if (obj && V(k + 1) === ':') k += 2; const w = V(k); if ((w === '{' || w === '[') && M[k] > 0) binds(k + 1, Math.min(M[k], b), set, w === '{'); else if (id(k)) set.add(w); }
+      k = skip(k, b);
+    }
+  }
+  const DECL = words('const let var');
+  function declName(z, a) { // z'deki değerin yazıldığı ad: const x = 1, y = () => ... için y
+    if (!DECL.has(V(a))) { for (let i = z; i >= a; i--) if (DECL.has(V(i))) return id(i + 1) ? V(i + 1) : ''; return ''; }
+    for (let i = z; i >= a; i = isClose(i) && M[i] >= 0 ? M[i] - 1 : i - 1) if (i === a || V(i) === ',' && id(i + 1) && (V(i + 2) === '=' || V(i + 2) === ':')) return id(i + 1) ? V(i + 1) : ''; return '';
+  }
+
   /* ifadelerin içindeki fonksiyonları ve çağrıları bul */
   function scan(a, b, ctx, hint) {
     const out = { fns: [], calls: [] }, own = ctx.fn || top; let k = a;
+    // tanımlanan ad kullanım sayılmaz: const topla = ... "topla"yı çağırmaz
+    let lhs = a; if (js && ['const', 'let', 'var'].includes(V(a))) { lhs = a + 1; while (lhs < b && V(lhs) !== '=') lhs = skip(lhs, b); binds(a + 1, b, own.locals); }
     const add = o => { const f = literal(o, a, ctx, hint); out.fns.push(f); k = o.end; };
     while (k < b) {
       const t = T[k], v = V(k);
@@ -298,7 +316,7 @@ function parse(path, src, lang) {
           if (V(ar + 1) === '{' && M[ar + 1] > 0) { const be = M[ar + 1]; add({ start, po, pc, bo: ar + 1, be, end: be + 1 }); continue; }
           let e = ar + 1; while (e < b && !isClose(e) && V(e) !== ',' && V(e) !== ';') e = skip(e, b);
           if (js && V(start - 1) === '=' && e >= b) { add({ start, po, pc, ea: ar + 1, eb: e, end: e }); continue; }
-          k = ar + 1; continue;
+          if (js) binds(po + 1, pc, own.locals); k = ar + 1; continue;
         }
       }
       if (js && t.t === 'id' && v === 'class' && V(k - 1) !== '.' && (id(k + 1) || V(k + 1) === '{')) { const r = typeDecl(k, b, ctx, k, hint?.name); if (r) { k = r.i; continue; } }
@@ -325,7 +343,7 @@ function parse(path, src, lang) {
         let q = k + 1; if (V(q) === '<' && !(js && !ts)) { const z = angles(q, true); if (z > 0 && V(z) === '(') q = z; }
         const nw = V(k - 1) === 'new';
         if (V(q) === '(' || nw) { const c = { name: v, recv: receiver(k), nw }; out.calls.push(c); own.calls.push(c); }
-        else if (!['.', '->', '::', '?.'].includes(V(k - 1)) || V(k - 2) === 'this') own.refs.add(v);
+        else if (k >= lhs && V(k + 1) !== '=' && !(V(k + 1) === ':' && (V(k - 1) === '{' || V(k - 1) === ',')) && (!['.', '->', '::', '?.'].includes(V(k - 1)) || V(k - 2) === 'this')) own.refs.add(v);
       }
       k++;
     }
@@ -339,11 +357,11 @@ function parse(path, src, lang) {
   const chain = k => id(k) ? (DOT.has(V(k - 1)) && id(k - 2) && V(k - 2) !== 'this' ? V(k - 2) + '.' + V(k) : V(k)) : '';
   function literal(o, a, ctx, hint) {
     const s = o.start, pv = V(s - 1); let name = o.name, cb = false, iife = false, cls;
-    if (o.own) return mk({ ...o, name }, ctx);
+    if (o.own) return mk({ ...o, name, prop: true }, ctx); let prop = pv === ':';
     if (hint && hint.eq === s - 1) name = hint.name;
     else if (pv === '=' || pv === '??=' || pv === '||=') {
-      let z = s - 2, d = ''; for (let i = z; i >= a; i--) if (V(i) === 'const' || V(i) === 'let' || V(i) === 'var') { d = id(i + 1) ? V(i + 1) : ''; break; }
-      if (!d && id(z)) { if (V(z - 2) === 'prototype') { d = V(z); cls = V(z - 4); } else if (V(z) === 'exports') d = o.name || 'dışa verilen fonksiyon'; else if (V(z - 2) === 'exports') d = V(z); else d = chain(z); }
+      const z = s - 2; let d = declName(z, a);
+      if (!d && id(z)) { if (V(z - 2) === 'prototype') { d = V(z); cls = V(z - 4); } else if (V(z) === 'exports') d = o.name || 'dışa verilen fonksiyon'; else if (V(z - 2) === 'exports') { d = V(z); prop = true; } else d = chain(z); }
       name = d || name || 'adsız fonksiyon';
     } else if (pv === ':') name = T[s - 2] && T[s - 2].t !== 'p' ? T[s - 2].v.replace(/^['"]|['"]$/g, '') : name || 'adsız fonksiyon';
     else if (pv === '+=') { name = chain(s - 2) + ' olunca'; cb = true; }
@@ -354,11 +372,11 @@ function parse(path, src, lang) {
       if (!cal || KW.has(cal)) { iife = true; name = name || 'hemen çalışan kod'; }
       else {
         const last = cal.split('.').pop(); let z = -1; if (WRAPPER.test(last)) { z = q - 2; while (z > a && (DOT.has(V(z)) || id(z) && V(z) !== 'await')) z--; if (V(z) !== '=') z = -1; }
-        if (z > 0) { let d = ''; for (let i = z; i >= a; i--) if (V(i) === 'const' || V(i) === 'let' || V(i) === 'var') { d = V(i + 1); break; } name = d || chain(z - 1) || name; cb = false; }
+        if (z > 0) { name = declName(z - 1, a) || chain(z - 1) || name; cb = false; }
         else { const st = T[q + 1]?.t === 'str' ? T[q + 1].v : ''; name = name || cal + (st && st.length < 40 ? ' ' + st : ''); if (/^(ready|DOMContentLoaded)$/.test(last) || /DOMContentLoaded|["']load["']/.test(st)) iife = true; }
       }
     } else { cb = true; name = name || (pv === 'return' || pv === '=>' ? 'döndürülen fonksiyon' : 'adsız fonksiyon'); }
-    return mk({ ...o, name, cb, iife, cls, docAt: o.start }, ctx);
+    return mk({ ...o, name, cb, iife, cls, prop, docAt: o.start }, ctx);
   }
 
   /* cümleler */
@@ -423,7 +441,7 @@ function parse(path, src, lang) {
     if (V(q) === 'function') { q++; if (id(q)) q++; }
     if (V(q) === '(') { po = q; pc = M[q]; q = pc + 1; if (V(q) === ':') q = skipType(q + 1, lim, '=>'); } else if (id(q)) { po = q - 1; pc = q + 1; q++; } else return null;
     if (V(q) === '=>' || V(q) === '->') q++; if (V(q) !== '{' || M[q] < 0) return null;
-    const n = base('loop', i, k); n.kind = 'each'; n.a = i; n.b = k - 1; n.vars = params(po, pc); n.calls = scan(i, k - 1, ctx).calls; n.body = list(q + 1, M[q], { ...ctx, cb: true }); n.l2 = L2(e); return n;
+    const n = base('loop', i, k); n.kind = 'each'; n.a = i; n.b = k - 1; n.vars = params(po, pc); if (js) binds(po + 1, pc, (ctx.fn || top).locals); n.calls = scan(i, k - 1, ctx).calls; n.body = list(q + 1, M[q], { ...ctx, cb: true }); n.l2 = L2(e); return n;
   }
   function simple(i, end, ctx) {
     const e = simpleEnd(i, end); if (e <= i) return { i: i + 1 };
@@ -584,15 +602,15 @@ function parse(path, src, lang) {
   const real = b => b.some(n => n.k === 'step' ? n.calls.some(c => c.name !== 'require' && !c.nw) : n.k !== 'def');
   if ((js || cs) && real(top.body)) fns.unshift(top); else top.off = true;
 
-  // içe aktarmalar (yalnız JS/TS): yorumları boşaltıp metinden oku
+  // içe aktarmalar (yalnız JS/TS): yorumları ve boşluklu/çok satırlı yazıları boşaltıp metinden oku
   const imports = [];
   if (js) {
-    let s = src; if (C.length) { let o = '', p = 0; for (const c of C) { o += src.slice(p, c.s) + ' '; p = c.e; } s = o + src.slice(p); }
+    let s = '', p = 0; for (const c of [...C, ...T.filter(t => t.t === 'str' && /[\s`]/.test(src.slice(t.s, t.e)))].sort((a, b) => a.s - b.s)) if (c.s >= p) { s += src.slice(p, c.s) + ' '; p = c.e; } s += src.slice(p);
     const names = q => { const r = {}; q = q.replace(/\btype\s+(?=[\w${])/g, ''); const b = /\{([^}]*)\}/.exec(q); if (b) for (const x of b[1].split(',')) { const m = /^\s*([\w$]+)\s*(?:(?:as|:)\s*([\w$]+))?/.exec(x); if (m) r[m[2] || m[1]] = m[1]; } const st = /\*\s*as\s+([\w$]+)/.exec(q); if (st) r[st[1]] = '*'; const d = /^\s*([\w$]+)/.exec(q.replace(/\{[^}]*\}/, '')); if (d) r[d[1]] = 'default'; return r; };
     for (const m of s.matchAll(/(?:^|[\n;}])\s*(?:import|export)\s+(?:type\s+)?([\w$*{}\s,]*?)\s*from\s*['"]([^'"\n]+)['"]/g)) imports.push({ spec: m[2], names: names(m[1]) });
     for (const m of s.matchAll(/(?:^|[\n;])\s*import\s*['"]([^'"\n]+)['"]/g)) imports.push({ spec: m[1], names: {} });
     for (const m of s.matchAll(/(?:(?:const|let|var)\s+(\{[^}]*\}|[\w$]+)\s*=\s*(?:await\s+)?)?\b(?:require|import)\(\s*['"]([^'"\n]+)['"]\s*\)/g)) imports.push({ spec: m[2], names: m[1] ? m[1][0] === '{' ? names(m[1]) : { [m[1]]: '*' } : {} });
   }
   let doc = ''; const f0 = [...docs.values()][0]; if (f0 && f0.l1 <= 3 && (N === 0 || !fns.some(f => f.doc && L1(f.s) === f0.l2 + 1))) doc = cleanComment(f0.raw);
-  return { path, src, lang, lines: LS.length, fns, types, imports, inc: X.inc, ids, vt, doc };
+  return { path, src, lang, lines: LS.length, fns, types, imports, inc: X.inc, ids, vt, doc, globals: top.locals };
 }

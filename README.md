@@ -15,6 +15,14 @@ Kurulum gerekmez. `index.html` dosyasını Chrome ya da Edge ile aç, sonra **Kl
 
 Kod yalnız tarayıcının içinde okunur, hiçbir yere gönderilmez.
 
+## Okları okumak
+
+Her ok, çıktığı kutunun rengindedir ve o kutunun kullandığı yere gider. Bir kutunun üstüne gelince yalnız onun yolları kalır; altta kimi çağırdığı ve onu kimin çağırdığı yazar.
+
+## Görünümler
+
+Sağ alttan seçilir: **Metro**, **Uzay**, **Bloklar**, **Keşif**. Hepsi aynı haritayı gösterir, yalnız havası değişir. Açtığın fonksiyonlar sayılır, bir dosyadaki fonksiyonların hepsine bakınca küçük bir kutlama çıkar. İlerleme, ses ve görünüm seçimi yalnız bu tarayıcıda saklanır.
+
 | Ne yapmak istiyorsun | Nasıl |
 | --- | --- |
 | İçine girmek | Kutuya veya altı çizili ada tıkla |
@@ -22,6 +30,8 @@ Kod yalnız tarayıcının içinde okunur, hiçbir yere gönderilmez.
 | Gezinmek | Sürükle ya da fare tekerleği |
 | Yakınlaşmak | `Ctrl` + tekerlek, `+` / `-`, `0` sığdırır |
 | Aramak | `/` |
+| Bakmadığın sıradaki yere gitmek | `N` ya da üstteki keşif çubuğu |
+| Sesi kapatmak | Sol alttaki **Ses açık** düğmesi |
 | Kodu değiştirdikten sonra güncellemek | **Yenile** (Chrome ve Edge) |
 | Sade anlatım yerine gerçek kodu görmek | Akış şemasında **Kod** |
 
@@ -39,7 +49,8 @@ Kod yalnız tarayıcının içinde okunur, hiçbir yere gönderilmez.
 | `src/link.js` | Çağrıları ve dosya bağlarını bulur |
 | `src/explain.js` | Kod satırlarını sade etiketlere çevirir |
 | `src/flow.js` | Akış şemasını kurar ve yerleştirir |
-| `src/graph.js` | Haritayı yerleştirir |
+| `src/graph.js` | Haritayı ve okları yerleştirir |
+| `src/look.js` | Görünümler, sesler, kutlama ve keşif ilerlemesi |
 | `src/app.js` | Klasör okuma, gezinme, yan panel |
 | `src/sample.js` | Açılıştaki örnek proje |
 | `test/` | Okuyucu testleri, `test/index.html` dosyasını tarayıcıda aç |

@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="tr" data-look="metro">
 <head>
 <meta charset="utf-8">
 <title>Code Visualizer</title>
-<meta name="claude:search" content="Bir yazılım projesinin klasörünü tıklanabilir bir haritaya çeviren araç. Kutular dosyaları ve fonksiyonları, renkli hatlar kimin kimi kullandığını gösterir; fonksiyona tıklayınca akış şeması ve kod satırları açılır. Metro haritası görünümünde kod görselleştirici. JavaScript, TypeScript, C#, Java, C ve C++ okur.">
+<meta name="claude:search" content="Bir yazılım projesinin klasörünü tıklanabilir bir haritaya çeviren araç. Kutular dosyaları ve fonksiyonları, renkli hatlar kimin kimi kullandığını gösterir; fonksiyona tıklayınca akış şeması ve kod satırları açılır. Metro, uzay, bloklar ve keşif görünümleri olan kod görselleştirici. JavaScript, TypeScript, C#, Java, C ve C++ okur.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="src/style.css">
 </head>
@@ -11,6 +11,7 @@
 <header>
   <button id="home" title="Proje haritasına dön">Code Visualizer</button>
   <nav id="crumbs" aria-label="Neredesin"></nav>
+  <button id="prog" title="Bakmadığın sıradaki yere git"><span></span><i class="track"><u></u></i></button>
   <div id="find">
     <input id="q" type="search" placeholder="Dosya veya fonksiyon ara" autocomplete="off" aria-label="Dosya veya fonksiyon ara">
     <div id="hits" hidden></div>
@@ -21,11 +22,14 @@
 </header>
 <main>
   <section id="stage" tabindex="0" aria-label="Harita">
-    <div id="world"><svg id="wires"></svg><div id="boxes"></div></div>
+    <div id="world" class="world"><svg id="wires" class="wires"></svg><div id="boxes" class="boxes"></div></div>
     <div id="title"><h1></h1><p></p></div>
+    <div id="say" hidden></div>
     <div id="tools">
       <div id="mode" role="group" aria-label="Kutulardaki yazı"><button data-plain="1">Sade</button><button data-plain="0">Kod</button></div>
       <div role="group" aria-label="Yakınlık"><button id="zout" aria-label="Uzaklaş">−</button><button id="zfit">Sığdır</button><button id="zin" aria-label="Yakınlaş">+</button></div>
+      <div><button id="mute"></button></div>
+      <div id="looks" role="group" aria-label="Görünüm"></div>
     </div>
     <div id="busy" hidden><p></p><div><i></i></div></div>
   </section>
@@ -37,6 +41,7 @@
 <script src="src/explain.js"></script>
 <script src="src/flow.js"></script>
 <script src="src/graph.js"></script>
+<script src="src/look.js"></script>
 <script src="src/sample.js"></script>
 <script src="src/app.js"></script>
 </body>

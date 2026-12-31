@@ -67,28 +67,32 @@ function link(files) {
   const inType = (name, t, f, depth = 0) => { if (!t || depth > 5) return null; const c = fnBy.get(name) || [], hit = c.find(x => x.cls === t.name && x.file === t.file) || c.find(x => x.cls === t.name && x.file.mod === t.file.mod) || c.find(x => x.cls === t.name && x.file.lang === t.file.lang); if (hit) return hit; for (const b of t.bases) { const r = b !== t.name && inType(name, typeOf(t.file, b), f, depth + 1); if (r) return r; } return null; };
   const named = f => (f.kind !== 'get' && f.kind !== 'set');
 
+  // içten dışa ara: aynı adlı yerel fonksiyon varsa o, yerel bir değişken ya da girdi varsa hiçbiri (null)
+  const scoped = (fn, name, cand) => { for (let p = fn; p && p.kind !== 'top'; p = p.parent) { const r = cand.find(x => x.parent === p && x.file === fn.file); if (r) return r; if (p.locals.has(name)) return null; } };
   function resolve(fn, c) {
     const f = fn.file, js = 'js ts tsx'.includes(f.lang), cand = (fnBy.get(c.name) || []).filter(named);
     if (c.nw || c.jsx) { const im = f.names.get(c.name); if (im === null) return null; const t = typeOf(f, c.name); if (t) { c.type = t; return inType(js ? 'constructor' : t.name, t, f) || (c.jsx ? inType('render', t, f) : null); } if (!c.jsx) return null; }
     let cls = fn.cls; for (let p = fn.parent; p && !cls; p = p.parent) cls = p.cls; const own = cls && typeOf(f, cls);
     if (!c.recv || c.recv === 'this' || c.recv === 'super' || c.recv === 'base') {
       if (c.recv !== '' || !js) { const r = own ? inType(c.name, own, f) : cand.find(x => x.cls && x.cls === cls && x.file.mod === f.mod); if (r) return r; if (c.recv) return null; }
-      for (let p = fn; p; p = p.parent) { const r = cand.find(x => x.parent === p && x.file === f); if (r) return r; }
+      const sc = scoped(fn, c.name, cand); if (sc || sc === null && !f.names.has(c.name)) return sc;
       const loc = cand.find(x => x.file === f && !x.cls && !x.parent) || cand.find(x => x.file === f && !x.cls) || cand.find(x => x.file.mod === f.mod && !x.cls); if (loc) return loc;
       if (f.names.has(c.name)) { const im = f.names.get(c.name); if (!im) return null; const nm = im.name === 'default' || im.name === '*' ? null : im.name, y = im.file.fns.filter(x => x.kind !== 'top' && !x.parent); return (nm ? y.find(x => x.name === nm) : y.find(x => x.name === c.name) || y.find(x => /^(varsayılan|dışa)/.test(x.name)) || (y.length === 1 ? y[0] : null)) || (fnBy.get(nm || c.name)?.length === 1 ? fnBy.get(nm || c.name)[0] : null); }
+      if (f.globals.has(c.name)) return null;
       const free = cand.filter(x => (js ? !x.cls : true) && !x.parent && x.file.lang[0] === f.lang[0] && !x.cb); if (free.length === 1 && (!js || !f.imports.length)) return free[0];
       const near = free.filter(x => f.mod.out.has(x.file.mod)); return near.length === 1 && !js ? near[0] : null;
     }
     if (f.names.has(c.recv)) { const im = f.names.get(c.recv); if (!im) return null; const r = im.file.fns.find(x => x.name === c.name && x.kind !== 'top'); if (r) return r; }
     const tn = f.vt.get(c.recv), t = (tn && typeOf(f, tn)) || typeOf(f, c.recv); if (t) { const r = inType(c.name, t, f); if (r) return r; if (tn) return null; }
     for (const m of f.mod.files) { const u = m.vt.get(c.recv), t2 = u && typeOf(f, u); if (t2) { const r = inType(c.name, t2, f); if (r) return r; } }
-    const o = cand.filter(x => (x.cls || js) && x.file.lang[0] === f.lang[0] && !x.cb && !x.parent); return o.length === 1 && !COMMON.has(c.name) && c.recv !== '?' ? o[0] : null;
+    // b.ciz() sıradan bir ciz fonksiyonu değildir: ancak sınıf ya da nesne üyesine, bir de window.ciz() gibi genel adlara bağlan
+    const o = cand.filter(x => (x.cls || js && (x.prop || /^(window|globalThis|self)$/.test(c.recv))) && x.file.lang[0] === f.lang[0] && !x.cb && !x.parent); return o.length === 1 && !COMMON.has(c.name) && c.recv !== '?' ? o[0] : null;
   }
   const join = (a, b, soft) => { if (a === b || !b) return; a.out.set(b, (a.out.get(b) || 0) + 1); b.in.set(a, (b.in.get(a) || 0) + 1); dep(a.file.mod, b.file.mod, b.name); };
   for (const f of files) for (const fn of f.fns) {
     for (const c of fn.calls) { const to = resolve(fn, c); if (to && to !== fn) { c.to = to; join(fn, to); } if (c.type) dep(f.mod, c.type.file.mod, c.type.name); }
     for (const r of fn.refs) { // çağrılmadan verilen fonksiyonlar: onClick={kaydet}
-      const c = (fnBy.get(r) || []).filter(x => !x.cb && x.kind !== 'top' && x !== fn && x.kind !== 'ctor'); let to = c.find(x => x.file === f && (x.parent === fn || !x.parent || x.parent === fn.parent) && (!x.cls || x.cls === fn.cls));
+      const c = (fnBy.get(r) || []).filter(x => !x.cb && x.kind !== 'top' && x !== fn && x.kind !== 'ctor'); let to = scoped(fn, r, c); if (to === null) continue; to ??= c.find(x => x.file === f && !x.parent && (!x.cls || x.cls === fn.cls));
       if (!to && f.names.get(r)) to = c.find(x => x.file === f.names.get(r).file && !x.parent); if (to && !fn.params.includes(r) && !fn.out.has(to)) join(fn, to);
     }
     if (fn.parent && fn.cb) { fn.parent.out.set(fn, 1); fn.in.set(fn.parent, 1); }

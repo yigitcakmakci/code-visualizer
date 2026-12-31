@@ -182,6 +182,20 @@ module.exports = { start() { new Repo().find(1) }, stop: function () { } }
   'web/set.js': `module.exports = class Set { constructor() { this.a = 1 } }`,
   'web/uses.js': `const db = require('./db')
 function one() { return new Set([db.put(1)]) }`,
+  'web/tools.js': `// Yalnız <script> bölümünü bırakır
+const one = p => p + 1;
+const two = p => one(p);
+const table = make({ one: 1, two });
+function run() { const { one } = pick(); return two(3) }`,
+  'web/shadow.js': `const seen = new Map, helper = a => a + 1;
+function shade(run, { store: st, load }) {
+  const first = 1, inner = k => { return k };
+  first.boot(); first.solo(); load(); run(); st(); inner(helper(first)); return [1].map(store => store(2))
+}`,
+  'web/quote.js': `function solo() { return \`
+import x from './db'
+const y = require('./api')\` }
+function user() { return shade(1, {}) }`,
   'web/noimport.js': `function two() { return new Set() }`,
   'web/List.tsx': `export interface Item { id: number; name: string }
 export default function List({ row, onPick }: { row: Item; onPick(): void }): JSX.Element {
@@ -223,6 +237,10 @@ function runTests() {
   ok('JS dosya bağları', [...F('web/App.tsx').mod.out.keys()].map(m => m.name).sort().join() === 'List.tsx,api.js', [...F('web/App.tsx').mod.out.keys()].map(m => m.name));
 
   ok('JS hazır Set, projedeki Set sanılmıyor', F('web/set.js').mod.in.size === 0, [...F('web/set.js').mod.in.keys()].map(m => m.name));
+
+  const tp = F('web/tools.js').fns.find(f => f.kind === 'top'); ok('JS tanımlamak çağırmak değildir', calls(tp).join() === 'two', calls(tp)); ok('JS run yalnız two çağırır', calls(fn('web/tools.js', 'run')).join() === 'two', calls(fn('web/tools.js', 'run'))); ok('Açıklamadaki <script> silinmez', F('web/tools.js').doc === 'Yalnız <script> bölümünü bırakır' || fn('web/tools.js', 'one').doc === 'Yalnız <script> bölümünü bırakır', [F('web/tools.js').doc, fn('web/tools.js', 'one').doc]);
+  has('web/shadow.js', 'helper', 'inner', 'shade'); ok('JS yerel adlar başka dosyaya bağlanmaz', calls(fn('web/shadow.js', 'shade')).sort().join() === 'helper,inner' && !F('web/shadow.js').mod.out.size, [calls(fn('web/shadow.js', 'shade')), F('web/shadow.js').mod.out.size]);
+  ok('JS yazı içindeki import sayılmaz', F('web/quote.js').imports.length === 0 && calls(fn('web/quote.js', 'user')).join() === 'shade', [F('web/quote.js').imports, calls(fn('web/quote.js', 'user'))]);
 
   // sade anlatım
   cond('!user', 'js', 'user yok'); cond('!isValid(x)', 'js', 'isValid(x) değil'); cond('a.length === 0 || b !== null', 'js', 'a boş veya b dolu'); cond('!(a && b)', 'js', '(a ve b) değil'); cond('list.length > 0 && x <= 3', 'js', 'list dolu ve x ≤ 3'); cond('typeof x === "string"', 'js', 'typeof x = "string"'); cond('p == nullptr', 'cpp', 'p boş'); cond('!v.empty()', 'cpp', 'v dolu'); cond('*p != 3 && !p->next', 'cpp', 'p ≠ 3 ve p.next yok'); cond('x is not null', 'cs', 'x dolu'); cond('items.Count == 0', 'cs', 'items boş'); cond('this.ready === false', 'js', 'ready değil'); cond('a > 0', 'js', 'a > 0');
