@@ -1,6 +1,6 @@
 /* Kutuları katmanlara dizer ve okları metro hattı gibi çizer:
    her kutudan tek hat çıkar, kendi şeridinde ilerler, hedeflere dallanır. */
-function layoutGraph(nodes, edges, viewW, down) { // nodes:[{w,h,key,pw?,cy?}] edges:[{a,b}] -> {w,h,gridY,nets}; down: yukarıdan aşağı; pw/cy: oklar kutuya değil içindeki yuvarlağa değsin
+function layoutGraph(nodes, edges, viewW, down) { // nodes:[{w,h,key}] edges:[{a,b}] -> {w,h,gridY,nets}; down: yukarıdan aşağı
   const GY = 24, LANE = 15, on = new Set; for (const e of edges) { on.add(e.a); on.add(e.b); e.rev = false; }
   const N = nodes.filter(n => on.has(n)), loose = nodes.filter(n => !on.has(n));
   if (down) for (const n of N) [n.w, n.h] = [n.h, n.w];
@@ -34,10 +34,10 @@ function layoutGraph(nodes, edges, viewW, down) { // nodes:[{w,h,key,pw?,cy?}] e
   for (let k = 0; k < 10; k++) { for (let i = 1; i < cols.length; i++) sweep(cols[i], up); for (let i = cols.length - 2; i >= 0; i--) sweep(cols[i], dn); }
 
   // dikey konumlar
-  const cy = n => !down && n.pw ? n.cy : n.h / 2, mid = n => n.y + cy(n), sep = n => n.h + (n.dummy ? 14 : GY);
+  const mid = n => n.y + n.h / 2, sep = n => n.h + (n.dummy ? 14 : GY);
   for (const c of cols) { let y = 0; for (const n of c) { n.y = y; y += sep(n); } c.forEach(n => n.y -= y / 2); }
   const relax = (c, m) => {
-    const want = c.map(n => { const l = m.get(n); return l ? l.reduce((s, x) => s + mid(x), 0) / l.length - cy(n) : n.y; }); let y = -1e9; const got = c.map((n, i) => { const v = Math.max(want[i], y); y = v + sep(n); return v; });
+    const want = c.map(n => { const l = m.get(n); return l ? l.reduce((s, x) => s + mid(x), 0) / l.length - n.h / 2 : n.y; }); let y = -1e9; const got = c.map((n, i) => { const v = Math.max(want[i], y); y = v + sep(n); return v; });
     const d = got.reduce((s, v, i) => s + v - want[i], 0) / (c.length || 1); c.forEach((n, i) => n.y = got[i] - d);
   };
   for (let k = 0; k < 6; k++) { for (let i = 1; i < cols.length; i++) relax(cols[i], up); for (let i = cols.length - 2; i >= 0; i--) relax(cols[i], dn); }
@@ -46,7 +46,7 @@ function layoutGraph(nodes, edges, viewW, down) { // nodes:[{w,h,key,pw?,cy?}] e
   let top = Infinity, bot = 0; for (const n of all) top = Math.min(top, n.y); if (top === Infinity) top = 0; for (const n of all) { n.y -= top; bot = Math.max(bot, n.y + n.h); }
 
   // kutulara değme noktaları ve şeritler
-  const avg = l => l.reduce((s, v) => s + v, 0) / (l.length || 1), room = n => !down && n.pw ? n.pw * .7 : n.h - 24;
+  const avg = l => l.reduce((s, v) => s + v, 0) / (l.length || 1), room = n => n.h - 24;
   const ports = (n, l, set) => { const g = Math.min(20, room(n) / Math.max(1, l.length - 1)); l.forEach((x, i) => set(x, mid(n) + (i - (l.length - 1) / 2) * g)); };
   const outs = new Map, ins = new Map; for (const t of nets.values()) link(outs, t.src, t); for (const e of edges) link(ins, D(e), e);
   for (const [n, l] of outs) { l.sort((a, b) => avg(a.edges.map(e => mid(D(e)))) - avg(b.edges.map(e => mid(D(e))))); ports(n, l, (t, y) => t.sy = y); }
@@ -71,12 +71,11 @@ function layoutGraph(nodes, edges, viewW, down) { // nodes:[{w,h,key,pw?,cy?}] e
   });
 
   let x = 0; const laneX = [];
-  cols.forEach((c, i) => { const w = Math.max(0, ...c.map(n => n.w)); c.forEach(n => n.x = x + (!down && n.pw ? (w - n.w) / 2 : 0)); x += w; if (i < cols.length - 1) { laneX[i] = x + 26; x += 26 + Math.max(0, gaps[i].length - 1) * LANE + 46; } });
-  const half = (n, y) => { if (down || !n.pw) return n.w / 2; const r = n.pw / 2; return Math.sqrt(Math.max(0, r * r - (y - mid(n)) ** 2)); };
+  cols.forEach((c, i) => { const w = Math.max(0, ...c.map(n => n.w)); c.forEach(n => n.x = x); x += w; if (i < cols.length - 1) { laneX[i] = x + 26; x += 26 + Math.max(0, gaps[i].length - 1) * LANE + 46; } });
   for (const e of edges) {
-    const t = e.net, a = S(e), b = D(e), p = [[a.x + a.w / 2 + half(a, t.sy), t.sy]]; let y = t.sy;
+    const t = e.net, a = S(e), b = D(e), p = [[a.x + a.w, t.sy]]; let y = t.sy;
     for (let c = a.c; c < b.c; c++) { const lx = laneX[c] + t.lane[c] * LANE, ny = c + 1 === b.c ? e.ty : mid(t.chain[c + 1]); if (Math.abs(ny - y) > .5) p.push([lx, y], [lx, ny]); y = ny; }
-    p.push([b.x + b.w / 2 - half(b, y), y]); e.pts = e.rev ? p.reverse() : p;
+    p.push([b.x, y]); e.pts = e.rev ? p.reverse() : p;
   }
   if (down) {
     for (const n of N) { [n.w, n.h] = [n.h, n.w]; [n.x, n.y] = [n.y, n.x]; }

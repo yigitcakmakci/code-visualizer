@@ -1,6 +1,6 @@
 /* Üç ana tema. Ad listesi style.css'in başında; buradakiler onları doldurur ve kutu biçimlerini değiştirir. */
 
-/* ---------- Cyberpunk: karanlık şehir, tek sinyal rengi (asit sarısı), ince neon hatlar ---------- */
+/* ---------- Cyberpunk: karanlıkta piksel dalgası, tek sinyal rengi (asit sarısı), ince neon hatlar ---------- */
 :root[data-look=siber] {
   color-scheme: dark; --bg: #07090e; --ink: #f2f5f7; --soft: #a9b8c7;
   --card: #0e141d; --cink: #f2f5f7; --csoft: #a9b8c7; --clink: #6fe9ff; --cline: #3d5a75;
@@ -15,8 +15,9 @@
 [data-look=siber] #q { background: #131b27; color: var(--ink); border-radius: 0; box-shadow: inset 0 0 0 1px var(--cline) } [data-look=siber] #q::placeholder { color: var(--soft) }
 [data-look=siber] #open, [data-look=siber] .quest [data-next] { border-radius: 0; clip-path: polygon(0 0, calc(100% - 11px) 0, 100% 11px, 100% 100%, 11px 100%, 0 calc(100% - 11px)) } [data-look=siber] :is(#reload, #hits, #hits button, #crumbs button, #prog, .track, .track u, .sampleNote, #say, .bar) { border-radius: 0 }
 [data-look=siber] .track { height: 6px }
-[data-look=siber] #stage::before { background: url(city.svg) repeat-x calc(var(--px, 0px) * .3) 100% / auto var(--sky, 360px), radial-gradient(95% 70% at 60% 104%, #ff2e5e66, #ff2e5e1c 55%, transparent 80%) }
-[data-look=siber] #title { left: 20px; padding: 10px 0; background: none } [data-look=siber] #title h1 { font-stretch: 78%; font-size: 40px; line-height: 1.05; animation: glitch .42s steps(1) } [data-look] .still #title h1 { animation: none } [data-look=siber] #title p { text-shadow: 0 0 6px var(--bg), 0 0 2px var(--bg) }
+[data-look=siber] #stage { background: radial-gradient(95% 60% at 60% 106%, #ff2e5e3d, #ff2e5e12 55%, transparent 80%), var(--bg) }
+[data-look=siber] #stage::before { background: url(pixels.svg) var(--px, 0px) calc(var(--py, 0px) + 190px) / 1200px 900px; -webkit-mask: radial-gradient(72% 68% at 50% 42%, #0004 45%, #000d 100%); mask: radial-gradient(72% 68% at 50% 42%, #0004 45%, #000d 100%) }
+[data-look=siber] #title { left: 20px; padding: 10px 0; background: #07090ed1; box-shadow: 0 0 22px 16px #07090ed1; border-radius: 0 } [data-look=siber] #title h1 { font-stretch: 78%; font-size: 40px; line-height: 1.05; animation: glitch .42s steps(1) } [data-look] .still #title h1 { animation: none } [data-look=siber] #title p { text-shadow: 0 0 6px var(--bg), 0 0 2px var(--bg) }
 @keyframes glitch { 0% { text-shadow: 5px 0 #ff3d8b, -5px 0 #25e6ff; translate: -4px 0; opacity: .5 } 22% { text-shadow: -4px 0 #ff3d8b, 4px 0 #25e6ff; translate: 3px 0; opacity: 1 } 44% { text-shadow: none; translate: 0 0 } 62% { text-shadow: 3px 0 #ff3d8b, -2px 0 #25e6ff; translate: 1px 0 } 78%, 100% { text-shadow: none; translate: 0 0 } }
 [data-look=siber] #say { background: #07090ef2; color: var(--ink); border: 1px solid var(--btn) } [data-look=siber] #say b { color: var(--btn) } [data-look=siber] #tools > div { border: 1px solid var(--cline); border-radius: 0 }
 [data-look=siber] #cheer { border-radius: 0; clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 20px 100%, 0 calc(100% - 20px)); font-stretch: 85%; font-size: 30px }
@@ -33,7 +34,7 @@
 [data-look=siber] .f.start { --k1: var(--start); --k2: var(--start); font-size: 21px } [data-look=siber] .f.fin, [data-look=siber] .f.end { --k1: var(--ink); --k2: #1a2431; color: var(--ink) } [data-look=siber] .f.end.bad { --k1: var(--red); --k2: #3a0f18 } [data-look=siber] .f.end.soft { --k1: var(--soft); --k2: var(--card) } [data-look=siber] .f.tag { --k1: var(--hex); --k2: var(--hex) } [data-look=siber] .f.tag.else { --k1: var(--soft); --k2: var(--card) }
 [data-look=siber] .fr { border-width: 1.5px; border-radius: 0; background: color-mix(in srgb, var(--k) 6%, transparent) } [data-look=siber] .wires .w { stroke-width: 2.5 }
 
-/* ---------- Samimi: küçük bir kasaba; her kutunun bir yüzü var, bakılmayanlar uyuyor ---------- */
+/* ---------- Samimi: kesme kâğıt gibi yaprak ve çiçekler; her kutunun bir yüzü var, bakılmayanlar uyuyor ---------- */
 :root[data-look=samimi] {
   color-scheme: light; --bg: #ffe6dc; --ink: #43253b; --soft: #74495f;
   --card: #fff; --cink: #43253b; --csoft: #74495f; --clink: #a82c63; --cline: #f0b7a5;
@@ -45,7 +46,7 @@
 }
 [data-look=samimi] #home { font-size: 24px } [data-look=samimi] #home::before { width: 34px; height: 34px; border: 0; background: var(--btn) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34'%3E%3Cg fill='%2343253b'%3E%3Ccircle cx='11.5' cy='14' r='2.4'/%3E%3Ccircle cx='22.5' cy='14' r='2.4'/%3E%3C/g%3E%3Cpath d='M11 20.5q6 6.5 12 0' fill='none' stroke='%2343253b' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E") } [data-look=samimi] #home:hover::before { rotate: -14deg }
 [data-look=samimi] #q { box-shadow: inset 0 0 0 2px var(--sline); border-radius: 22px; padding: 0 18px } [data-look=samimi] :is(#open, #reload, .quest [data-next]) { border-radius: 22px } [data-look=samimi] :is(#tools > div) { border-radius: 22px } [data-look=samimi] #hits { border-radius: 18px } [data-look=samimi] .sampleNote { background: #ffe0a0; border-radius: 18px }
-[data-look=samimi] #stage::before { background: url(town.svg) repeat-x calc(var(--px, 0px) * .3) 100% / auto var(--sky, 360px) }
+[data-look=samimi] #stage::before { background: url(petals.svg) var(--px, 0) var(--py, 0) / 1080px 840px; -webkit-mask: radial-gradient(72% 68% at 50% 42%, #0006 45%, #000 100%); mask: radial-gradient(72% 68% at 50% 42%, #0006 45%, #000 100%) }
 [data-look=samimi] #title { background: color-mix(in srgb, var(--bg) 85%, transparent); border-radius: 20px } [data-look=samimi] #title h1 { font-size: 36px; animation: hop .5s cubic-bezier(.3, 1.8, .5, 1) } @keyframes hop { from { translate: 0 14px; opacity: 0 } }
 [data-look=samimi] #say { border-radius: 20px; padding: 12px 20px } [data-look=samimi] #cheer { border-radius: 30px; font-size: 28px }
 [data-look=samimi] .n:not(.type) { width: 252px; min-height: 68px; padding: 11px 16px 12px 64px; border-color: var(--c) } [data-look=samimi] .n b { font-size: 17px } [data-look=samimi] .n.dir { background: color-mix(in srgb, var(--c) 16%, #fff); --ink: var(--cink); --soft: var(--csoft) } [data-look=samimi] .n.dir .track u { background: var(--c) }
@@ -83,6 +84,6 @@
 
 [data-look] #stage.flow::before { opacity: .5 }
 
-@media (max-width: 1000px) { #stage { --sky: 230px } [data-look=samimi] .n:not(.type) { width: 206px; padding-left: 58px } [data-look=siber] #title h1, [data-look=samimi] #title h1, [data-look=modern] #title h1 { font-size: 28px } }
+@media (max-width: 1000px) { [data-look=samimi] .n:not(.type) { width: 206px; padding-left: 58px } [data-look=siber] #title h1, [data-look=samimi] #title h1, [data-look=modern] #title h1 { font-size: 28px } }
 @media (max-width: 560px) { #looks { flex-wrap: wrap } [data-look=siber] #title h1, [data-look=samimi] #title h1, [data-look=modern] #title h1 { font-size: 24px } [data-look=siber] #title, [data-look=modern] #title { left: 14px; top: 8px } }
 @media (prefers-reduced-motion: reduce) { #title h1, .boxes > *, .n .orb::before { animation: none !important } }

@@ -1,12 +1,8 @@
 /* Görünümler, sesler, kutlama ve keşif ilerlemesi. */
-const LOOKS = { // r: hat köşesi, cut: 45 derece köşe, head: ok başı, orb: oklar yuvarlağa değer, old: ilk denemeler; gerisi seslerin tınısı
+const LOOKS = { // r: hat köşesi, cut: 45 derece köşe, head: ok başı; gerisi seslerin tınısı
   siber: { name: 'Cyberpunk', r: 16, cut: true, head: 7, wave: 'sawtooth', notes: [147, 220, 294, 440], hold: .2, vol: .05, soft: 900 },
   samimi: { name: 'Samimi', r: 40, head: 11, wave: 'sine', notes: [523, 659, 784, 1047], hold: .13, vol: .08 },
-  modern: { name: 'Modern', r: 14, head: 7, wave: 'triangle', notes: [440, 587, 659, 880], hold: .08, vol: .05 },
-  metro: { old: true, name: 'Metro', r: 20, cut: true, head: 9, wave: 'triangle', notes: [523, 659, 784, 1047], hold: .22, vol: .07 },
-  uzay: { old: true, orb: true, name: 'Uzay', r: 44, head: 6, wave: 'sine', notes: [392, 587, 880, 1175], hold: .5, vol: .07 },
-  blok: { old: true, name: 'Bloklar', r: 0, head: 10, wave: 'square', notes: [330, 440, 554, 659], hold: .09, vol: .025 },
-  kesif: { old: true, name: 'Keşif', r: 28, head: 10, wave: 'sine', notes: [440, 554, 659, 880], hold: .15, vol: .09 }
+  modern: { name: 'Modern', r: 14, head: 7, wave: 'triangle', notes: [440, 587, 659, 880], hold: .08, vol: .05 }
 };
 const store = { get(k, d) { try { return localStorage.getItem(k) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { } } };
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;

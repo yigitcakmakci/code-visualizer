@@ -107,7 +107,7 @@
   }
 
   function graph(nodes, edges, looseTitle, words) { // nodes: {el, to, name, key}; words: [çıkan okların adı, gelen okların adı]
-    const L = LOOKS[S.look]; for (const n of nodes) { n.w = n.el.offsetWidth; n.h = n.el.offsetHeight; const o = L.orb && n.el.querySelector('.orb'); n.pw = o?.offsetWidth || 0; n.cy = n.pw ? o.offsetTop + o.offsetHeight / 2 : 0; }
+    const L = LOOKS[S.look]; for (const n of nodes) { n.w = n.el.offsetWidth; n.h = n.el.offsetHeight; }
     const aw = stage.clientWidth - 48, ah = stage.clientHeight - 190, size = g => Math.min(1.1, aw / g.w, ah / g.h), side = layoutGraph(nodes, edges, aw), down = layoutGraph(nodes, edges, aw, true), tall = size(down) > size(side) * 1.15 || size(side) < .72 && aw / down.w > aw / side.w * 1.15, g = tall ? down : layoutGraph(nodes, edges, aw); S.tall = tall; paint(nodes, edges);
     stage.classList.toggle('busyMap', edges.length > 90); edges.forEach((e, i) => e.i = i);
     wires.innerHTML = g.nets.map(t => {
@@ -124,14 +124,14 @@
     edges.forEach(e => { const h = wires.querySelector(`g[data-e="${e.i}"] .hit`); h.onpointerenter = () => { on([e]); say(e.title); }; h.onpointerleave = off; });
     S.nodes = nodes; S.w = g.w; S.h = g.h; fit(true);
   }
-  const extras = (p, sz) => `<i class="orb" style="--s:${Math.round(sz)}px"></i>`, meter = p => p.done && p.done < p.all ? `<i class="track"><u style="width:${p.done / p.all * 100}%"></u></i>` : '', state = (el, p) => { if (p.done) el.classList.add(p.done === p.all ? 'seen' : 'part'); };
+  const orb = '<i class="orb"></i>', meter = p => p.done && p.done < p.all ? `<i class="track"><u style="width:${p.done / p.all * 100}%"></u></i>` : '', state = (el, p) => { if (p.done) el.classList.add(p.done === p.all ? 'seen' : 'part'); };
 
   function drawMap(scope) {
     const P = S.P; let sc = scope, mods = P.mods.filter(m => within(m, sc)), its = mods.length <= FLAT ? mods.map(m => ({ m })) : items(sc); while (its.length === 1 && its[0].dir) { sc = its[0].dir; its = items(sc); }
     const dirs = [...new Set(its.map(i => i.dir || i.m.dir))], where = new Map;
     const nodes = its.map(i => {
-      if (i.dir) { const f = i.l.reduce((s, m) => s + m.show.length, 0), top = [...i.l].sort((a, b) => b.in.size - a.in.size).slice(0, 3).map(m => m.name).join(', '), p = S.trip.of(...i.l), el = mkEl('n dir ring', `${extras(p, Math.min(120, 72 + Math.sqrt(f) * 4))}<b>${esc(i.dir.slice(sc ? sc.length + 1 : 0))}</b><small>${num(i.l.length)} dosya, ${num(f)} fonksiyon</small><p>${esc(top)}</p>${meter(p)}`); state(el, p); const n = { el, name: i.dir.slice(sc ? sc.length + 1 : 0), key: '0' + i.dir, to: { t: 'map', scope: i.dir } }; i.l.forEach(m => where.set(m, n)); return n; }
-      const m = i.m, p = S.trip.of(m), el = mkEl('n' + (m.main ? ' sun' : m.show.length > 9 ? ' ring' : ''), `${extras(p, Math.min(104, 50 + Math.sqrt(m.show.length) * 13))}${m.main ? '<span class="st">Başlangıç</span>' : ''}<b>${esc(m.name)}</b><small>${dirs.length > 1 && m.dir !== sc ? esc(m.dir.slice(sc ? sc.length + 1 : 0)) + ' · ' : ''}${m.show.length ? num(m.show.length) + ' fonksiyon' : m.types.length ? num(m.types.length) + ' veri yapısı' : num(m.lines) + ' satır'}</small>${m.doc ? `<p>${esc(cut(m.doc, 110))}</p>` : ''}${meter(p)}`); state(el, p); const n = { el, name: m.name, key: m.dir + '/' + m.name, to: { t: 'mod', m } }; where.set(m, n); return n;
+      if (i.dir) { const f = i.l.reduce((s, m) => s + m.show.length, 0), top = [...i.l].sort((a, b) => b.in.size - a.in.size).slice(0, 3).map(m => m.name).join(', '), p = S.trip.of(...i.l), el = mkEl('n dir', `${orb}<b>${esc(i.dir.slice(sc ? sc.length + 1 : 0))}</b><small>${num(i.l.length)} dosya, ${num(f)} fonksiyon</small><p>${esc(top)}</p>${meter(p)}`); state(el, p); const n = { el, name: i.dir.slice(sc ? sc.length + 1 : 0), key: '0' + i.dir, to: { t: 'map', scope: i.dir } }; i.l.forEach(m => where.set(m, n)); return n; }
+      const m = i.m, p = S.trip.of(m), el = mkEl('n', `${orb}${m.main ? '<span class="st">Başlangıç</span>' : ''}<b>${esc(m.name)}</b><small>${dirs.length > 1 && m.dir !== sc ? esc(m.dir.slice(sc ? sc.length + 1 : 0)) + ' · ' : ''}${m.show.length ? num(m.show.length) + ' fonksiyon' : m.types.length ? num(m.types.length) + ' veri yapısı' : num(m.lines) + ' satır'}</small>${m.doc ? `<p>${esc(cut(m.doc, 110))}</p>` : ''}${meter(p)}`); state(el, p); const n = { el, name: m.name, key: m.dir + '/' + m.name, to: { t: 'mod', m } }; where.set(m, n); return n;
     });
     const E = new Map; for (const m of mods) for (const [t, names] of m.out) { const a = where.get(m), b = where.get(t); if (!a || !b || a === b) continue; const k = nodes.indexOf(a) + '>' + nodes.indexOf(b); if (!E.has(k)) E.set(k, { a, b, names: new Set }); names.forEach(x => E.get(k).names.add(x)); }
     const edges = [...E.values()]; edges.forEach(e => { const l = [...e.names]; e.title = `<b>${esc(e.a.name)} → ${esc(e.b.name)}</b><br>${l.length ? 'Kullandıkları: ' + esc(l.slice(0, 8).join(', ')) + (l.length > 8 ? ` ve ${l.length - 8} tane daha` : '') : 'İçe aktarıyor'}`; });
@@ -140,7 +140,7 @@
 
   function drawMod(m) {
     const multi = m.show.some(f => f.cls), map = new Map;
-    const nodes = m.show.map(f => { const t = tally(f.body), s = [f.params.length ? f.params.length + ' girdi' : '', t.ifs ? t.ifs + ' karar' : '', t.loops ? t.loops + ' döngü' : ''].filter(Boolean).join(', ') || (f.l2 - f.l1 + 1) + ' satır', el = mkEl('n' + (f === m.main ? ' sun' : t.loops ? ' ring' : ''), `${extras(null, Math.min(100, 46 + Math.sqrt(f.l2 - f.l1 + 1) * 6))}${f === m.main ? '<span class="st">Başlangıç</span>' : ''}<b>${esc(f.kind === 'get' ? f.name + ' (oku)' : f.kind === 'set' ? f.name + ' (yaz)' : f.name)}</b><small>${multi && f.cls ? esc(f.cls) + ' · ' : ''}${s}</small>${about(f) ? `<p>${esc(cut(about(f), 110))}</p>` : ''}`); state(el, { done: +S.trip.has(f), all: 1 }); const n = { el, name: f.name, key: f.cls + String(f.l1).padStart(6, '0'), to: { t: 'fn', f } }; map.set(f, n); return n; });
+    const nodes = m.show.map(f => { const t = tally(f.body), s = [f.params.length ? f.params.length + ' girdi' : '', t.ifs ? t.ifs + ' karar' : '', t.loops ? t.loops + ' döngü' : ''].filter(Boolean).join(', ') || (f.l2 - f.l1 + 1) + ' satır', el = mkEl('n', `${orb}${f === m.main ? '<span class="st">Başlangıç</span>' : ''}<b>${esc(f.kind === 'get' ? f.name + ' (oku)' : f.kind === 'set' ? f.name + ' (yaz)' : f.name)}</b><small>${multi && f.cls ? esc(f.cls) + ' · ' : ''}${s}</small>${about(f) ? `<p>${esc(cut(about(f), 110))}</p>` : ''}`); state(el, { done: +S.trip.has(f), all: 1 }); const n = { el, name: f.name, key: f.cls + String(f.l1).padStart(6, '0'), to: { t: 'fn', f } }; map.set(f, n); return n; });
     const up = f => { while (f && !map.has(f)) f = f.parent; return f; }, seen = new Set, edges = [];
     for (const f of m.fns) { const a = up(f); if (!a) continue; for (const t of f.out.keys()) { const b = up(t); if (!b || a === b) continue; const k = a.id + '>' + b.id; if (seen.has(k)) continue; seen.add(k); edges.push({ a: map.get(a), b: map.get(b), title: `<b>${esc(a.name)} → ${esc(b.name)}</b><br>${esc(a.name)}, ${esc(b.name)} fonksiyonunu çağırıyor` }); } }
     for (const t of m.types) { if (!t.fields.length || t.local) continue; const el = mkEl('n type', `<b>${esc(t.name)}</b><small>${{ enum: 'Seçenek listesi', interface: 'Veri biçimi', type: 'Veri biçimi' }[t.kw] || 'Tuttuğu bilgiler'}</small><p>${esc(t.fields.slice(0, 8).join(', ') + (t.fields.length > 8 ? ` ve ${t.fields.length - 8} tane daha` : ''))}</p>`); nodes.push({ el, name: t.name, key: '~' + t.name }); }
@@ -151,7 +151,7 @@
     const mk = (cls, html, lines) => { const d = mkEl('f ' + cls, html); if (lines) { d.dataset.a = lines[0]; d.dataset.b = lines[1]; } return d; };
     const spec = buildFlow(f, { plain: S.plain, open: S.open, box: mk, frame: c => mkEl('fr ' + c, '') }); const svg = [], heads = [], labels = [];
     const g = layoutFlow(spec, put, (p, c, label, arrow) => {
-      const d = `style="--d:${Math.round(Math.min(700, Math.max(0, p[0][1]) * .4)) + 120}ms"`; svg.push(`<path class="w ${c}" ${d} d="${roundPath(arrow ? trimEnd(p, 7) : p, S.look === 'blok' ? 0 : 12)}"/>`); if (arrow) heads.push(`<path class="wh ${c}" ${d} d="${arrowHead(p)}"/>`);
+      const d = `style="--d:${Math.round(Math.min(700, Math.max(0, p[0][1]) * .4)) + 120}ms"`; svg.push(`<path class="w ${c}" ${d} d="${roundPath(arrow ? trimEnd(p, 7) : p, 12)}"/>`); if (arrow) heads.push(`<path class="wh ${c}" ${d} d="${arrowHead(p)}"/>`);
       if (label) { const [a, b] = p, hz = Math.abs(a[1] - b[1]) < 1; labels.push(hz ? `<text class="wl ${c}" x="${a[0] + (b[0] > a[0] ? 8 : -8)}" y="${a[1] - 8}" text-anchor="${b[0] > a[0] ? 'start' : 'end'}">${label}</text>` : `<text class="wl ${c}" x="${a[0] + 9}" y="${Math.min((a[1] + b[1]) / 2 + 5, a[1] + 21)}">${label}</text>`); }
     });
     wires.innerHTML = svg.join('') + heads.join('') + labels.join(''); S.w = g.w; S.h = g.h; S.ax = g.ax; title(fnTitle(f), cut(about(f), 150) || 'Yukarıdan aşağı oku. Mavi, altı çizili adlar başka bir fonksiyona götürür.'); fit(true); fnPanel(f);
@@ -207,9 +207,9 @@
     stage.append(d); setTimeout(() => d.remove(), 2600); setTimeout(() => play('done'), 160); confetti(stage, stage.clientWidth / 2, stage.clientHeight * .42, end ? 120 : 46);
   }
   $('#prog').onclick = onward;
-  $('#looks').innerHTML = Object.entries(LOOKS).map(([k, l]) => `<button data-set="${k}"${l.old ? ' class="old"' : ''}>${l.name}</button>`).join('') + '<button data-more aria-expanded="false">Eskiler</button>';
+  $('#looks').innerHTML = Object.entries(LOOKS).map(([k, l]) => `<button data-set="${k}">${l.name}</button>`).join('');
   const dress = () => { document.documentElement.dataset.look = S.look; for (const b of $('#looks').querySelectorAll('[data-set]')) { const on = b.dataset.set === S.look; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } $('#mute').textContent = S.sound ? 'Ses açık' : 'Ses kapalı'; };
-  $('#looks').onclick = e => { const more = e.target.closest('[data-more]'); if (more) { more.setAttribute('aria-expanded', $('#looks').classList.toggle('more')); return; } const k = e.target.closest('button')?.dataset.set; if (!k || k === S.look) return; S.look = k; store.set('cv-theme', k); dress(); play('look'); if (S.view) draw(); };
+  $('#looks').onclick = e => { const k = e.target.closest('button')?.dataset.set; if (!k || k === S.look) return; S.look = k; store.set('cv-theme', k); dress(); play('look'); if (S.view) draw(); };
   $('#mute').onclick = () => { S.sound = !S.sound; store.set('cv-sound', S.sound ? '1' : '0'); dress(); play('tap'); };
   const countUp = () => { if (!S.fresh || calm()) return; S.fresh = false; const l = [...panel.querySelectorAll('.facts b')].map(b => [b, b.textContent, +b.textContent.replace(/\D/g, '')]), t0 = performance.now(), f = t => { const k = Math.min(1, (t - t0) / 900), z = 1 - (1 - k) ** 3; for (const [b, s, n] of l) b.textContent = k === 1 ? s : num(Math.round(n * z)); if (k < 1 && l[0]?.[0].isConnected) requestAnimationFrame(f); }; requestAnimationFrame(f); };
 

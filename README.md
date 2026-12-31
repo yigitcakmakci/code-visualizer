@@ -23,11 +23,9 @@ Her ok, çıktığı kutunun rengindedir ve o kutunun kullandığı yere gider. 
 
 Sağ alttan seçilir. Hepsi aynı haritayı gösterir, yalnız havası değişir.
 
-- **Cyberpunk:** gece şehri, ince neon hatlar, tek sinyal rengi.
-- **Samimi:** küçük bir kasaba. Her kutunun bir yüzü var, fonksiyonlarına baktıkça uyanır.
+- **Cyberpunk:** karanlıkta akan piksel dalgası, ince neon hatlar, tek sinyal rengi.
+- **Samimi:** kesme kâğıt gibi yaprak ve çiçek desenleri. Her kutunun bir yüzü var, fonksiyonlarına baktıkça uyanır.
 - **Modern:** açık zemin, beyaz kartlar, tek vurgu rengi.
-
-İlk denemeler (Metro, Uzay, Bloklar, Keşif) **Eskiler** düğmesinin arkasında durur.
 
 Açtığın fonksiyonlar sayılır, bir dosyadaki fonksiyonların hepsine bakınca küçük bir kutlama çıkar. İlerleme, ses ve görünüm seçimi yalnız bu tarayıcıda saklanır.
 
@@ -59,7 +57,8 @@ Açtığın fonksiyonlar sayılır, bir dosyadaki fonksiyonların hepsine bakın
 | `src/flow.js` | Akış şemasını kurar ve yerleştirir |
 | `src/graph.js` | Haritayı ve okları yerleştirir |
 | `src/look.js` | Görünüm listesi, sesler, kutlama ve keşif ilerlemesi |
-| `src/themes.css` | Üç ana görünümün renkleri ve biçimleri |
+| `src/themes.css` | Üç görünümün renkleri ve biçimleri |
+| `src/pixels.svg`, `src/petals.svg` | Cyberpunk ve Samimi'nin arka plan desenleri |
 | `src/app.js` | Klasör okuma, gezinme, yan panel |
 | `src/sample.js` | Açılıştaki örnek proje |
 | `test/` | Okuyucu testleri, `test/index.html` dosyasını tarayıcıda aç |
