@@ -63,21 +63,24 @@ const Story = (() => {
 
   /* ---------- dosya içindeyken dışarıyla bağ: silik bloklar ---------- */
   const host = f => { const s = f.file.mod.seen ??= new Set(f.file.mod.show); let x = f; while (x && !s.has(x)) x = x.parent; return x || f; };
-  function outside(m, nodes, api) {
+  function outside(m, nodes, api, { wide, from }) { // wide: elle açılmış toplu bloklar; from: gelinen dosya ve oradaki fonksiyonlar
     const at = new Map(nodes.filter(n => n.f).map(n => [n.f, n])), mine = f => { while (f && !at.has(f)) f = f.parent; return at.get(f); }, side = { in: new Map, out: new Map }, ghosts = [], edges = [];
     const add = (s, n, x, c) => { const t = side[s], h = host(x); if (!t.has(h)) t.set(h, new Map); const q = t.get(h); q.set(n, (q.get(n) || 0) + c); };
     for (const f of m.fns) { const n = mine(f); if (!n) continue; for (const [t, c] of f.out) if (t.file.mod !== m) add('out', n, t, c); for (const [t, c] of f.in) if (t.file.mod !== m) add('in', n, t, c); }
     for (const s of ['in', 'out']) {
-      const by = new Map; for (const [f, to] of side[s]) { const k = f.file.mod; if (!by.has(k)) by.set(k, []); by.get(k).push([f, to]); } const many = side[s].size > 12; let l = [...by].sort((a, b) => b[1].length - a[1].length);
+      const by = new Map; for (const [f, to] of side[s]) { const k = f.file.mod; if (!by.has(k)) by.set(k, []); by.get(k).push([f, to]); } const many = side[s].size > 12; let l = [...by].sort((a, b) => (b[0] === from?.mod) - (a[0] === from?.mod) || b[1].length - a[1].length);
       const put = (g, to, fns) => { g.ghost = s; g.at = 1e7 + ghosts.length; ghosts.push(g); const best = [...to].sort((a, b) => b[1] - a[1] || b[0].weigh - a[0].weigh)[0]?.[0]; for (const [n] of to) edges.push({ a: s === 'in' ? g : n, b: s === 'in' ? n : g, names: new Set, ghost: true, main: n === best, fns: s === 'out' ? fns : null }); };
-      const more = l.slice(11); if (more.length > 1) l = l.slice(0, 11);
-      for (const [k, fs] of l) {
-        if (fs.length <= (many ? 1 : 3)) for (const [f, to] of fs) put({ key: `g${s}:${api.fnKey(f)}`, sort: '', name: api.nameOf(f), f, sub: k.name, rows: [], what: f.doc, to: { t: 'mod', m: k }, then: n => n.f === f }, to, new Map([[f, 1]]));
-        else { const to = new Map, fns = new Map; for (const [f, q] of fs) { let c = 0; q.forEach((v, n) => { to.set(n, (to.get(n) || 0) + v); c += v; }); fns.set(f, c); } put({ key: `g${s}:${api.modKey(k)}`, sort: '', name: k.name, m: k, sub: listed(fs.map(([f]) => api.nameOf(f)), 2), rows: [], what: k.doc, to: { t: 'mod', m: k } }, to, fns); }
+      const more = wide.has(`g${s}:more`) ? [] : l.slice(11); if (more.length > 1) l = l.slice(0, 11);
+      for (const [k, fs] of l) { // aynı dosyadan çok fonksiyon varsa tek blokta toplanır, tıklayınca açılır; gelinen yer hep açık durur
+        const key = `g${s}:${api.modKey(k)}`, came = k === from?.mod ? fs.filter(([f]) => from.fns.has(f)) : [], solo = came.length < 4 ? came : [], rest = fs.filter(x => !solo.includes(x)), loose = wide.has(key) || rest.length <= (many ? 1 : 3);
+        for (const [f, to] of loose ? [...solo, ...rest] : solo) put({ key: `g${s}:${api.fnKey(f)}`, sort: '', name: api.nameOf(f), f, sub: k.name, rows: [], what: f.doc, came: came.some(x => x[0] === f) }, to, new Map([[f, 1]]));
+        if (!loose) { const to = new Map, fns = new Map; for (const [f, q] of rest) { let c = 0; q.forEach((v, n) => { to.set(n, (to.get(n) || 0) + v); c += v; }); fns.set(f, c); } put({ key, sort: '', name: k.name, m: k, fold: true, sub: rest.length + ' fonksiyon', rows: [], what: k.doc, came: came.length > 3 }, to, fns); }
       }
-      if (more.length > 1) put({ key: `g${s}:more`, sort: '', name: `${more.length} dosya daha`, sub: listed(more.map(([k]) => k.name), 2), rows: [], what: '', kind: 'folder', l: more.map(([k]) => k) }, new Map, null);
+      if (more.length > 1) put({ key: `g${s}:more`, sort: '', name: `${more.length} dosya daha`, fold: true, sub: listed(more.map(([k]) => k.name), 2), rows: [], what: '', kind: 'folder', l: more.map(([k]) => k) }, new Map, null);
     }
-    for (const [k, names] of m.in) for (const n of nodes) if (n.ty && names.has(n.ty.name)) { let g = ghosts.find(g => g.ghost === 'in' && g.m === k); if (!g) { if (ghosts.length > 24) continue; ghosts.push(g = { key: `gin:${api.modKey(k)}`, sort: '', ghost: 'in', at: 1e7 + ghosts.length, name: k.name, m: k, sub: api.countOf(k), rows: [], what: k.doc, to: { t: 'mod', m: k } }); } edges.push({ a: g, b: n, names: new Set([n.ty.name]), ghost: true, main: !edges.some(e => e.a === g && e.main) }); } // yalnız veri biçimini kullananlar
+    for (const [k, names] of m.in) for (const n of nodes) if (n.ty && names.has(n.ty.name)) { let g = ghosts.find(g => g.ghost === 'in' && g.m === k); if (!g) { if (ghosts.length > 24) continue; ghosts.push(g = { key: `gin:${api.modKey(k)}`, sort: '', ghost: 'in', at: 1e7 + ghosts.length, name: k.name, m: k, sub: 'bu bilgiyi kullanır', rows: [], what: k.doc, came: k === from?.mod && !from.fns.size }); } edges.push({ a: g, b: n, names: new Set([n.ty.name]), ghost: true, main: !edges.some(e => e.a === g && e.main) }); } // yalnız veri biçimini kullananlar
+    const k = from?.mod, s = k && k !== m && !ghosts.some(g => g.came) && (m.out.has(k) ? 'out' : m.in.has(k) && 'in'); // bağı çizilemese de gelinen yer kaybolmasın
+    if (s) { const names = [...(s === 'out' ? m.out : m.in).get(k)].filter(x => (s === 'out' ? k : m).types.some(t => t.name === x)); ghosts.push({ key: `g${s}:${api.modKey(k)}:came`, sort: '', ghost: s, at: 1e7 + ghosts.length, name: k.name, m: k, sub: names.length ? listed(names, 2) + ' bilgisi' : 'bağlı dosya', rows: [], what: k.doc, came: true }); }
     return { ghosts, edges };
   }
 
@@ -93,7 +96,7 @@ const Story = (() => {
     const few = edges.length <= 6, by = new Map; for (const e of edges) { e.main = few; const p = e.names.size + (e.a.at < e.b.at ? 3 : 0) + e.a.level * .6, o = by.get(e.b); e.pull = p; if (!o || p > o.pull) by.set(e.b, e); } if (!few) for (const [b, e] of by) if (b.level > 1 || !edges.some(x => x.main && (x.a === b || x.b === b))) e.main = !(e.a.minor && b.level < 3);
     // okuma turu
     let can = nodes.filter(n => !n.ty && !n.minor && !(n.f && n.f.kind === 'top' && n.f.file.mod.main !== n.f)).sort((a, b) => b.weigh - a.weigh), head = [...can].sort((a, b) => a.root - b.root || a.at - b.at)[0]; const same = can.filter(n => n.root === head.root); if (same.length > 2) can = same; if (v.t === 'mod') { const l = can.filter(n => size(n.f) >= 40); can = [...l, ...can.filter(n => !l.includes(n)).slice(0, Math.max(0, 3 - l.length))]; head = [...can].sort((a, b) => a.at - b.at)[0]; } const k = Math.min(7, Math.max(3, Math.ceil(can.length * .8))), stops = can.length < 3 ? [] : [head, ...can.filter(n => n !== head).slice(0, k - 1)].sort((a, b) => a.at - b.at); stops.forEach((n, i) => n.step = i + 1);
-    let zones = []; if (v.t === 'mod') { const o = outside(v.m, nodes, api); o.ghosts.forEach(g => { g.level = 1; g.kind ||= api.kindOf(g); g.sure = true; }); nodes.push(...o.ghosts); edges.push(...o.edges); for (const [s, t] of [['in', 'Buraya gelenler'], ['out', 'Buradan gidenler']]) { const l = o.ghosts.filter(g => g.ghost === s); if (l.length) zones.push({ key: s, name: t, nodes: l, plain: true }); } }
+    let zones = []; if (v.t === 'mod') { const o = outside(v.m, nodes, api, S); if (S.from?.mod === v.m) nodes.forEach(n => n.came = S.from.fns.has(n.f)); o.ghosts.forEach(g => { g.level = 1; g.kind ||= api.kindOf(g); g.sure = true; }); nodes.push(...o.ghosts); edges.push(...o.edges); for (const [s, t] of [['in', 'Buraya gelenler'], ['out', 'Buradan gidenler']]) { const l = o.ghosts.filter(g => g.ghost === s); if (l.length) zones.push({ key: s, name: t, nodes: l, plain: true }); } }
     else zones = regions(v, nodes); return { stops, zones };
   }
   function regions(v, nodes) { // tahtada klasör bölgeleri

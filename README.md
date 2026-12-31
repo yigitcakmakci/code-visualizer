@@ -4,7 +4,7 @@ Bir yazılım projesinin klasörünü okunabilir bir haritaya çevirir. Amaç, y
 
 1. **Harita:** Dosyalar bloklar halinde, klasörler bölge bölge. Her blokta ne yaptığını anlatan tek cümle var. Büyük projelerde önce klasörler görünür.
 2. **Dosyanın içi:** Dosyadaki fonksiyonlar ve birbirlerini nasıl çağırdıkları. Başka dosyalardan gelenler ve oralara gidenler silik görünür.
-3. **Adımlar:** Bir fonksiyon adım adım ne yapıyor, nerede karar veriyor, nerede tekrar ediyor, hata olursa ne oluyor? Üstte onu çağıranlar, sağda onun çağırdıkları silik durur.
+3. **Adımlar:** Bir fonksiyon adım adım ne yapıyor, nerede karar veriyor, nerede tekrar ediyor, hata olursa ne oluyor? Üstte onu çağıranlar, altta onun çağırdıkları silik durur.
 4. **Kod:** Bir adıma tıklayınca ilgili satırlar sağda işaretlenir.
 
 Okuduğu diller: JavaScript, TypeScript, C#, Java, C ve C++ (`.vue` ve `.svelte` dosyalarının script bölümü dahil).
@@ -28,6 +28,8 @@ Nereden başlayacağını bilmiyorsan **Buradan başla** düğmesine bas: öneml
 | --- | --- |
 | Bloğun ne yaptığını görmek | Tıkla |
 | İçine girmek | Çift tıkla ya da `Enter` |
+| Silik bloğun dosyasına geçmek | Tıkla; geldiğin yer orada silik kalır |
+| Toplu silik bloğu ("6 fonksiyon") açmak | Tıkla; bölge adının yanındaki **Topla** geri kapatır |
 | Bir üste çıkmak | `Esc` ya da üstteki yol |
 | Bloğu taşımak | Sürükle; bölgeyi adından tutup topluca taşı |
 | Not yazmak | Boş yere çift tıkla, `N` ya da **Not ekle** |

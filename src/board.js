@@ -5,7 +5,7 @@
   const mem = { get(k, d) { try { return localStorage.getItem(k) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { } } };
   const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches, num = n => n.toLocaleString('tr-TR'), narrow = () => innerWidth < 760;
   const S = { P: null, view: null, nodes: [], edges: [], x: 0, y: 0, z: 1, w: 0, h: 0, sel: null, filter: '', undo: [], open: new Set, plain: true, B: null, handle: null };
-  const FLAT = 24, BIG = 70, SEED = 'Örnek: sipariş uygulaması', zoneBox = document.createElement('div'), tags = document.createElement('div'); zoneBox.id = 'zones'; tags.id = 'tags'; world.prepend(zoneBox); wires.after(tags); S.zones = []; S.stops = []; S.tours = new Map;
+  const FLAT = 24, BIG = 70, SEED = 'Örnek: sipariş uygulaması', zoneBox = document.createElement('div'), tags = document.createElement('div'); zoneBox.id = 'zones'; tags.id = 'tags'; world.prepend(zoneBox); wires.after(tags); S.zones = []; S.stops = []; S.tours = new Map; S.wide = new Set; S.from = null;
   const fresh = () => ({ pos: {}, notes: {}, heads: {}, sym: {} });
 
   /* ---------- kullanıcının tahtası: yerler, notlar, elle seçilen semboller ---------- */
@@ -51,9 +51,9 @@
   function scopeOf(m) { let s = ''; for (;;) { if (S.P.mods.filter(x => within(x, s)).length <= FLAT) return s; const it = items(s).find(i => i.dir && within(m, i.dir)); if (!it) return s; s = it.dir; } }
   const up = s => { let d = dirOf(s); while (d && items(d).length < 2) d = dirOf(d); return d; };
   const parentView = v => v.t === 'fn' ? (v.f.parent ? { t: 'fn', f: v.f.parent } : { t: 'mod', m: v.f.file.mod }) : v.t === 'mod' ? { t: 'map', scope: scopeOf(v.m) } : v.scope ? { t: 'map', scope: v.scope.includes('/') ? up(v.scope) : '' } : null;
-  function go(v, then) {
+  function go(v, then, from) { // from: gelinen dosya ve oradaki fonksiyonlar; yeni görünümde işaretli kalır
     const old = S.view; let back = false; if (old) for (let p = parentView(old); p; p = parentView(p)) if (viewKey(p) === viewKey(v)) { back = true; break; }
-    S.view = v; S.sel = S.edge = S.tour = null; S.filter = ''; closePick(); draw(); fit(true); crumbs(); if (then) { const n = S.nodes.find(then); if (n) { select(n); center(n); } } else if (back) { const n = S.nodes.find(n => n.m && old.m === n.m || n.f && old.f === n.f); if (n) select(n); }
+    S.view = v; S.from = from || null; S.wide.clear(); S.sel = S.edge = S.tour = null; S.filter = ''; closePick(); draw(); fit(true); crumbs(); if (then) { const n = S.nodes.find(then); if (n) { select(n); if (from) frameOn([n, ...near(n)], [n, ...S.nodes.filter(x => x.came)], [n]); else center(n); } } else if (back) { const n = S.nodes.find(n => n.m && old.m === n.m || n.f && old.f === n.f); if (n) select(n); }
     const k = back ? 1.06 : .94; if (old && !calm()) world.animate([{ opacity: 0, scale: k, translate: `${stage.clientWidth * (1 - k) / 2}px ${stage.clientHeight * (1 - k) / 2}px` }, { opacity: 1, scale: 1, translate: '0 0' }], { duration: 320, easing: 'cubic-bezier(.2,.7,.2,1)' });
   }
   function crumbs() {
@@ -86,12 +86,12 @@
   /* ---------- çizim ---------- */
   function mkBlock(n) {
     const el = n.el = document.createElement('div'); el.className = 'blk' + (n.ghost ? ' ghost' : ''); el.tabIndex = 0; el.dataset.fam = SYM[n.kind][0]; el.dataset.kind = n.kind; if (n.level) el.dataset.lv = n.level; if (n.sure === false) el.dataset.unsure = n.kind === 'tool' ? 'none' : 'guess';
-    el.setAttribute('role', 'button'); el.setAttribute('aria-label', `${n.name}, ${SYM[n.kind][1]}${n.step ? `, turda ${n.step}. durak` : ''}`); el.innerHTML = head(n) + D.block(n, api); el._n = n; blocks.append(el);
+    if (n.ghost) el.title = n.fold ? 'Aç: içindekileri tek tek göster' : 'Dosyasına geç'; if (n.came) el.classList.add('came'); el.setAttribute('role', 'button'); el.setAttribute('aria-label', n.ghost ? `${n.name}, ${n.sub}${n.came ? ', geldiğin yer' : ''}. ${el.title}` : `${n.name}, ${SYM[n.kind][1]}${n.step ? `, turda ${n.step}. durak` : ''}`); el.innerHTML = head(n) + D.block(n, api); el._n = n; blocks.append(el);
   }
   const wireHtml = (e, i) => { e.i = i; e.base = (e.main ? 'main' : 'minor') + (e.ghost ? ' far' : ''); return `<g data-e="${i}" class="${e.base}"><path class="e"/><path class="run"/><path class="eh"/><path class="hit"/></g>`; };
   function draw() {
     blocks.replaceChildren(); wires.replaceChildren(); notes.replaceChildren(); zoneBox.replaceChildren(); tags.replaceChildren(); guides(); S.nodes = []; S.edges = []; S.zones = []; S.stops = []; stage.classList.remove('hov'); const v = S.view, flow = v.t === 'fn'; stage.classList.toggle('flow', flow);
-    if (flow) { S.big = false; stage.classList.remove('big'); drawFlow(v.f); } else {
+    S.steps = null; if (flow) { S.big = false; stage.classList.remove('big'); drawFlow(v.f); } else {
       const { nodes, edges, stops, zones } = gather(v); Object.assign(S, { nodes, edges, stops, zones, big: nodes.length > BIG || edges.length > 110 }); stage.classList.toggle('big', S.big); nodes.forEach(mkBlock);
       if (S.seed && v.t === 'map') { const n = nodes.find(n => n.name === 'order.ts'); if (n) { S.B.heads[n.key] = 'Örnek not: asıl iş burada dönüyor'; putHead(n); } }
       nodes.forEach(measure); arrange(); wires.innerHTML = edges.map(wireHtml).join(''); edges.forEach(e => e.g = wires.children[e.i]); reroute(); legend(); mkZones();
@@ -101,8 +101,9 @@
   }
 
   /* klasör bölgeleri: çerçeve içindeki bloklara göre kendini ayarlar, adından tutup topluca taşınır */
-  function mkZones() { zoneBox.replaceChildren(...S.zones.map(z => { const d = z.el = document.createElement('div'); d.className = 'zone' + (z.plain ? ' plain' : ''); const b = document.createElement('b'); b.textContent = z.name; if (!z.plain) b.title = 'Sürükle: bütün bölge taşınır'; d.append(b); d._z = z; return d; })); fitZones(); }
-  function fitZones() { for (const z of S.zones) { let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const n of z.nodes) { x0 = Math.min(x0, n.x); y0 = Math.min(y0, n.y); x1 = Math.max(x1, n.x + n.w); y1 = Math.max(y1, n.y + n.h); } const p = z.plain ? 0 : 22, t = z.plain ? 40 : 54; Object.assign(z, { x: x0 - p, y: y0 - t, w: x1 - x0 + p * 2, h: y1 - y0 + p + t }); if (z.el) { z.el.style.translate = `${z.x}px ${z.y}px`; z.el.style.width = z.w + 'px'; z.el.style.height = z.h + 'px'; } } }
+  function mkZones() { zoneBox.replaceChildren(...S.zones.map(z => { const d = z.el = document.createElement('div'); d.className = 'zone' + (z.plain ? ' plain' : ''); const b = document.createElement('b'); b.textContent = z.name; if (!z.plain) b.title = 'Sürükle: bütün bölge taşınır'; else if ([...S.wide].some(k => k.startsWith(`g${z.key}:`))) b.insertAdjacentHTML('beforeend', `<button data-do="fold" data-side="${z.key}">Topla</button>`); d.append(b); d._z = z; return d; })); fitZones(); }
+  // low: oklar üstten iniyorsa bölgenin adı altta durur
+  function fitZones() { const floor = Math.max(...[...S.nodes, ...(S.steps || [])].filter(n => !n.ghost).map(n => n.y + n.h)); for (const z of S.zones) { let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const n of z.nodes) { x0 = Math.min(x0, n.x); y0 = Math.min(y0, n.y); x1 = Math.max(x1, n.x + n.w); y1 = Math.max(y1, n.y + n.h); } const low = z.plain && z.key === 'out' && y0 >= floor, p = z.plain ? 0 : 22, t = low ? 0 : z.plain ? 40 : 54, u = low ? 36 : p; Object.assign(z, { x: x0 - p, y: y0 - t, w: x1 - x0 + p * 2, h: y1 - y0 + t + u }); if (z.el) { z.el.classList.toggle('low', low); z.el.style.translate = `${z.x}px ${z.y}px`; z.el.style.width = z.w + 'px'; z.el.style.height = z.h + 'px'; } } }
   const measure = n => { n.w = n.el.offsetWidth; n.h = n.el.offsetHeight; };
   const put = n => n.el.style.translate = `${n.x}px ${n.y}px`;
   function arrange() { // önce otomatik düzen, sonra kullanıcının taşıdıkları
@@ -214,7 +215,7 @@
   }
   const drop = e => {
     pts.delete(e.pointerId); if (!hold || hold.id !== e.pointerId) return; const h = hold; hold = null; stage.classList.remove('moving', 'pan'); guides(); if (e.type === 'pointercancel' && !h.moved) return;
-    if (!h.moved) { if (h.n) select(h.n); else if (h.o) edit(h.o.el); else if (h.w) selectEdge(h.w); else if (S.sel || S.edge || S.filter) { S.filter = ''; select(null); legend(); } return; } moved = performance.now();
+    if (!h.moved) { if (performance.now() - jumped < 350) return; if (h.n?.ghost) jump(h.n); else if (h.n) select(h.n); else if (h.o) edit(h.o.el); else if (h.w) selectEdge(h.w); else if (S.sel || S.edge || S.filter) { S.filter = ''; select(null); legend(); } return; } moved = performance.now();
     if (frame) { cancelAnimationFrame(frame); frame = 0; hold = h; step(); hold = null; guides(); } (h.n || h.o)?.el.classList.remove('lift'); if (h.o) return save(); if (h.z) { const z = h.z, p = [z.x, z.y]; makeRoom(z, z.nodes); if (z.x !== p[0] || z.y !== p[1]) for (const n of z.nodes) { n.x += z.x - p[0]; n.y += z.y - p[1]; put(n); } z.nodes.forEach(n => n.moved = true); keep(); save(); reroute(); fitZones(); return glow(over || S.sel); } if (!h.n) return;
     makeRoom(h.n); keep(h.n); save(); settle(h.n); fitZones(); glow(over || S.sel);
   }; let moved = 0; addEventListener('pointerup', drop); addEventListener('pointercancel', drop);
@@ -231,19 +232,28 @@
     if (first && !flow && (w > aw + 1 || h > ah + 1)) { const n = S.stops[0] || S.nodes.reduce((a, b) => (b.weigh || 0) > (a.weigh || 0) ? b : a, S.nodes[0]); S.z = Math.max(S.z, .7); S.x = p.l + aw * .32 - (n.x + n.w / 2) * S.z; S.y = p.t + ah * .42 - (n.y + n.h / 2) * S.z; } // sığmayan ekran boş köşeden değil, başlangıç bloğundan açılsın
     apply();
   }
-  function frameOn(n) { // bloğu ve bağlı olduklarını birlikte göster
-    const p = D.pad(), aw = stage.clientWidth - p.l - p.r, ah = stage.clientHeight - p.t - p.b, all = [n, ...S.edges.flatMap(e => e.a === n ? [e.b] : e.b === n ? [e.a] : [])], box = l => { const x = Math.min(...l.map(q => q.x)), y = Math.min(...l.map(q => q.y)); return { x, y, w: Math.max(...l.map(q => q.x + q.w)) - x, h: Math.max(...l.map(q => q.y + q.h)) - y }; }; let b = box(all), z = Math.min(1.1, aw / b.w, ah / b.h); if (z < .6) { z = .8; b = n; }
+  const near = n => S.edges.flatMap(e => e.a === n ? [e.b] : e.b === n ? [e.a] : []);
+  function frameOn(...lists) { // rahat okunacak boyda sığan ilk kümeyi göster; hiçbiri sığmazsa sonuncunun ortasını
+    const p = D.pad(), aw = stage.clientWidth - p.l - p.r, ah = stage.clientHeight - p.t - p.b, box = l => { const x = Math.min(...l.map(q => q.x)), y = Math.min(...l.map(q => q.y)); return { x, y, w: Math.max(...l.map(q => q.x + q.w)) - x, h: Math.max(...l.map(q => q.y + q.h)) - y }; }; let b, z; for (const [i, l] of lists.entries()) { b = box(l); z = Math.min(i && i === lists.length - 1 ? .8 : 1.1, aw / b.w, ah / b.h); if (z >= .6) break; } z = Math.max(.6, z);
     S.z = z; S.x = p.l + aw / 2 - (b.x + b.w / 2) * z; S.y = p.t + ah / 2 - (b.y + b.h / 2) * z; world.classList.add('fly'); apply(); setTimeout(() => world.classList.remove('fly'), 520);
+  }
+  /* silik bloklar: toplu olan yerinde açılır, tek olan kendi dosyasına götürür ve gelinen yer orada silik kalır */
+  let jumped = -1e9;
+  function jump(g) { jumped = performance.now(); if (g.fold) return unfold(g.ghost, () => S.wide.add(g.key)); visit(g.m || g.f.file.mod, g.f && Story.host(g.f), S.view.t === 'fn' ? [S.view.f] : near(g).map(n => n.f).filter(Boolean)); }
+  function visit(m, f, fns = [S.sel?.f || S.view.f].filter(Boolean)) { const v = S.view; if (f && !m.show.includes(f) && v.f?.file.mod === m) f = Story.host(v.f); go({ t: 'mod', m }, n => !n.ghost && !!f && n.f === f, v.t === 'map' ? null : { mod: v.t === 'fn' ? v.f.file.mod : v.m, fns: new Set(fns.map(Story.host)) }); }
+  function unfold(side, change) { // aç ya da topla: ana bloklar ekranda kıpırdamasın, yeni bloklar dışarıda kalırsa görünene kadar kay
+    const had = new Set(S.nodes.map(n => n.key)), y0 = S.steps?.[0]?.y; change(); redraw(); if (S.steps?.[0]) { S.y -= (S.steps[0].y - y0) * S.z; apply(); }
+    const now = S.nodes.filter(n => n.ghost === side && !had.has(n.key)); if (!now.length) return; const p = D.pad(), W = stage.clientWidth - p.r, H = stage.clientHeight - p.b; if (now.some(n => S.x + n.x * S.z < p.l - 20 || S.y + n.y * S.z < p.t - 20 || S.x + (n.x + n.w) * S.z > W + 20 || S.y + (n.y + n.h) * S.z > H + 20)) frameOn([...now, ...now.flatMap(near)], now);
   }
   /* okuma turu: önemli blokları çalışma sırasıyla tek tek gezdirir */
   const tourAt = () => S.tours.get(viewKey(S.view)) || 0;
   function tour(i) {
     const l = S.stops, k = viewKey(S.view); if (!l.length) return; if (i < 0) return; if (i >= l.length) { S.tours.delete(k); select(null); fit(false); D.onView(S, api); return tell('Tur bitti. Bir bloğun içine girersen orada da ayrı bir tur var.'); }
-    S.tours.set(k, i); S.filter = ''; S.sel = null; S.tour = { i }; blocks.querySelectorAll('.blk.sel').forEach(x => x.classList.remove('sel')); select(l[i]); frameOn(l[i]); D.onView(S, api);
+    S.tours.set(k, i); S.filter = ''; S.sel = null; S.tour = { i }; blocks.querySelectorAll('.blk.sel').forEach(x => x.classList.remove('sel')); select(l[i]); frameOn([l[i], ...near(l[i])], [l[i]]); D.onView(S, api);
   }
   function center(n) { const p = D.pad(), W = stage.clientWidth - p.l - p.r, H = stage.clientHeight - p.t - p.b; S.x = p.l + W / 2 - (n.x + n.w / 2) * S.z; S.y = p.t + H / 2 - (n.y + n.h / 2) * S.z; world.classList.add('fly'); apply(); setTimeout(() => world.classList.remove('fly'), 380); }
   stage.addEventListener('wheel', e => { if (e.target.closest('.ui, .scrolls')) return; e.preventDefault(); const r = stage.getBoundingClientRect(), u = e.deltaMode ? 30 : 1; if (e.ctrlKey || e.metaKey) zoom(Math.exp(-e.deltaY * u * .0022), e.clientX - r.left, e.clientY - r.top); else { S.x -= (e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX) * u; if (!e.shiftKey) S.y -= e.deltaY * u; apply(); } }, { passive: false });
-  stage.addEventListener('dblclick', e => { if (e.target.closest('.ui, button, textarea, .d') || performance.now() - moved < 350) return; const n = e.target.closest('.blk')?._n; if (n) { if (n.to) go(n.to, n.then); return; } if (e.target.closest('.note, .f')) return; const [x, y] = toWorld(e.clientX, e.clientY); addNote(x - 12, y - 12); });
+  stage.addEventListener('dblclick', e => { if (e.target.closest('.ui, button, textarea, .d') || performance.now() - Math.max(moved, jumped) < 350) return; const n = e.target.closest('.blk')?._n; if (n) { if (n.to) go(n.to); return; } if (e.target.closest('.note, .f')) return; const [x, y] = toWorld(e.clientX, e.clientY); addNote(x - 12, y - 12); });
 
   /* ---------- düğmeler ve tuşlar ---------- */
   const redraw = () => { const k = S.sel?.key, { x, y, z } = S; S.sel = null; draw(); Object.assign(S, { x, y, z }); apply(); const n = k && S.nodes.find(n => n.key === k); if (n) select(n); D.onView(S, api); };
@@ -252,22 +262,22 @@
     open: pick, reload: () => S.handle && fromHandle(S.handle, S.view), undo, tidy, fit: () => fit(false), in: () => zoom(1.25), out: () => zoom(.8), back: () => { const p = parentView(S.view); if (p) go(p); }, close: () => select(null),
     note: () => { const p = D.pad(), r = stage.getBoundingClientRect(), [x, y] = toWorld(r.left + p.l + (stage.clientWidth - p.l - p.r) / 2, r.top + p.t + (stage.clientHeight - p.t - p.b) / 2); addNote(x - 100, y - 30); },
     tour: () => S.tour ? select(null) : tour(tourAt()), next: () => tour((S.tour?.i ?? -1) + 1), prev: () => tour((S.tour?.i ?? 0) - 1), all: () => { S.all = !S.all; stage.classList.toggle('all', S.all); D.onView(S, api); },
-    head: (e, n) => headNote(n || S.sel), unhead: (e, n) => unhead(n), unnote: e => dropNote(e.target.closest('.note')._o), enter: () => S.sel?.to && go(S.sel.to, S.sel.then), sym: (e, n) => (n || S.sel) && openPick(n || S.sel, e.target.closest('[data-do]').getBoundingClientRect()),
+    head: (e, n) => headNote(n || S.sel), unhead: (e, n) => unhead(n), unnote: e => dropNote(e.target.closest('.note')._o), enter: () => S.sel?.to && go(S.sel.to), fold: e => { const s = e.target.dataset.side; unfold(s, () => S.wide.forEach(k => k.startsWith(`g${s}:`) && S.wide.delete(k))); }, sym: (e, n) => (n || S.sel) && openPick(n || S.sel, e.target.closest('[data-do]').getBoundingClientRect()),
     plain: () => { S.plain = !S.plain; document.querySelectorAll('[data-do=plain]').forEach(b => b.textContent = S.plain ? 'Kodu göster' : 'Sade göster'); redraw(); }
   };
   document.addEventListener('click', e => {
     if (performance.now() - moved < 60) return;
     const b = e.target.closest('[data-do]'); if (b) { DO[b.dataset.do]?.(e, b.closest('.blk')?._n); return; } if (!e.target.closest('#pick')) closePick();
-    const st = e.target.closest('[data-stop]'); if (st) return tour(+st.dataset.stop); const r = e.target.closest('[data-ref]'); if (r) return reveal(r.dataset.ref); const f = e.target.closest('[data-fn]'); if (f) return go({ t: 'fn', f: byId(+f.dataset.fn) }); const o = e.target.closest('[data-open]'); if (o) { S.open.add(o.dataset.open); return redraw(); }
+    const st = e.target.closest('[data-stop]'); if (st) return tour(+st.dataset.stop); const r = e.target.closest('[data-ref]'); if (r) return reveal(r.dataset.ref, !!r.closest('#detail')); const f = e.target.closest('[data-fn]'); if (f) return go({ t: 'fn', f: byId(+f.dataset.fn) }); const o = e.target.closest('[data-open]'); if (o) { S.open.add(o.dataset.open); return redraw(); }
     const box = e.target.closest('.f[data-a]'); if (box) lines(+box.dataset.a, +box.dataset.b, box);
   });
   document.addEventListener('mousedown', e => { if (e.target.closest('[data-do=unhead], [data-do=unnote]')) e.preventDefault(); });
   const byId = id => { for (const f of S.P.files) for (const x of f.fns) if (x.id === id) return x; };
-  function reveal(ref) { const f = ref[0] === 'n' && byId(+ref.slice(1)), m = f ? f.file.mod : S.P.mods.find(m => m.id === ref), here = S.nodes.find(n => f ? n.f === f : n.m === m); if (here) { select(here); center(here); return; } if (f) return m.show.includes(f) ? go({ t: 'mod', m }, n => n.f === f) : go({ t: 'fn', f }); go({ t: 'map', scope: scopeOf(m) }, n => n.m === m); }
+  function reveal(ref, linked) { const f = ref[0] === 'n' && byId(+ref.slice(1)), m = f ? f.file.mod : S.P.mods.find(m => m.id === ref), here = S.nodes.find(n => !n.ghost && (f ? n.f === f : n.m === m)); if (here) { select(here); center(here); return; } if (f) return m.show.includes(f) ? visit(m, f) : go({ t: 'fn', f }); if (linked && S.view.t !== 'map') return visit(m); go({ t: 'map', scope: scopeOf(m) }, n => n.m === m); }
   addEventListener('keydown', e => {
     if (e.target.matches('textarea, input')) { if (e.key === 'Escape') e.target.blur(); return; } if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); return undo(); } if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (S.tour && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { e.preventDefault(); return DO[e.key === 'ArrowRight' ? 'next' : 'prev'](); }
-    if (e.key === 'Enter' && e.target.matches('a.go')) return e.target.click(); const n = e.target.closest?.('.blk')?._n; if (n && e.target === n.el) { if (e.key === 'Enter') { e.preventDefault(); return n.to && go(n.to, n.then); } if (e.key === ' ') { e.preventDefault(); return select(S.sel === n ? null : n); } const d = { ArrowUp: [0, -10], ArrowDown: [0, 10], ArrowLeft: [-10, 0], ArrowRight: [10, 0] }[e.key]; if (d && S.view.t !== 'fn') { e.preventDefault(); if (!e.repeat) remember(); n.x += d[0]; n.y += d[1]; put(n); keep(n); save(); fitZones(); return settle(n); } }
+    if (e.key === 'Enter' && e.target.matches('a.go')) return e.target.click(); const n = e.target.closest?.('.blk')?._n; if (n && e.target === n.el) { if (n.ghost && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); return jump(n); } if (e.key === 'Enter') { e.preventDefault(); return n.to && go(n.to); } if (e.key === ' ') { e.preventDefault(); return select(S.sel === n ? null : n); } const d = { ArrowUp: [0, -10], ArrowDown: [0, 10], ArrowLeft: [-10, 0], ArrowRight: [10, 0] }[e.key]; if (d && S.view.t !== 'fn') { e.preventDefault(); if (!e.repeat) remember(); n.x += d[0]; n.y += d[1]; put(n); keep(n); save(); fitZones(); return settle(n); } }
     if (e.key === 'Escape' || e.key === 'Backspace') { if (!$('#pick').hidden) return closePick(); if ((S.sel || S.edge) && e.key === 'Escape') return select(null); return DO.back(); } if (e.key === '/') { e.preventDefault(); $('#q').focus(); } if (e.key.toLowerCase() === 'n') { e.preventDefault(); DO.note(); } if (e.key === '+') zoom(1.25); if (e.key === '-') zoom(.8); if (e.key === '0') fit(false);
   });
 
@@ -286,7 +296,7 @@
     const f = n.f, m = n.m, real = l => [...l].filter(x => !x.cb), uses = m ? [...m.out.keys()] : f ? real(f.out.keys()) : [], by = m ? [...m.in.keys()] : f ? real(f.in.keys()) : []; const k = SYM[n.kind];
     const say = n.what && !n.ty ? n.what : n.ty ? 'Tuttuğu bilgiler: ' + n.ty.fields.join(', ') : n.dir ? `İçinde ${n.sub} var.` : f && f.params.length ? `${f.params.join(', ')} alır.` : '';
     const tale = n.say?.guess ? n.say.text : '';
-    return `${S.tour ? tourCard(n) : ''}<div class="d"><header><button class="sym" data-do="sym" data-fam="${k[0]}" title="Sembolü değiştir">${icon(n.kind)}</button><div><h2>${esc(n.name)}</h2><p>${k[1]}: ${k[2].toLocaleLowerCase('tr')}${n.sure === false ? n.kind === 'tool' ? ' <i class="hm">(ipucu yok)</i>' : ' <i class="hm">(emin değilim)</i>' : ''}</p></div><button class="x" data-do="close" aria-label="Kapat">×</button></header><div class="acts">${n.to ? `<button class="go1" data-do="enter">${n.ghost && S.view.t !== 'fn' ? 'Dosyasına geç' : f ? 'Adımlarını gör' : 'İçine gir'}</button>` : ''}${n.ghost ? '' : `<button data-do="head">${S.B.heads[n.key] != null ? 'Notu düzenle' : 'Not ekle'}</button>`}</div><div class="cols"><section class="say"><h3>Ne yapar</h3>${tale ? `<p>${esc(tale)}</p><p class="dim">Kodda açıklama yok, bunu yapısından çıkardım.</p>` : say ? `<p>${esc(cut(say, 260))}</p>` : ''}<p class="dim">${esc(n.sub)}</p></section>${group(f ? 'Çağırdıkları' : 'Kullandıkları', uses, 14, ' data-w="go"')}${group(f ? 'Onu çağıranlar' : 'Onu kullananlar', by, 14, ' data-w="come"')}${m ? group('İçindekiler', m.show, 20) : n.dir ? group('İçindekiler', n.rows, 20) : ''}${f ? `<section class="src"><h3>Kod</h3>${code(f.file, f.l1, Math.min(f.l2, f.l1 + 79))}</section>` : ''}</div></div>`;
+    return `${S.tour ? tourCard(n) : ''}<div class="d"><header><button class="sym" data-do="sym" data-fam="${k[0]}" title="Sembolü değiştir">${icon(n.kind)}</button><div><h2>${esc(n.name)}</h2><p>${k[1]}: ${k[2].toLocaleLowerCase('tr')}${n.sure === false ? n.kind === 'tool' ? ' <i class="hm">(ipucu yok)</i>' : ' <i class="hm">(emin değilim)</i>' : ''}</p></div><button class="x" data-do="close" aria-label="Kapat">×</button></header><div class="acts">${n.to ? `<button class="go1" data-do="enter">${f ? 'Adımlarını gör' : 'İçine gir'}</button>` : ''}<button data-do="head">${S.B.heads[n.key] != null ? 'Notu düzenle' : 'Not ekle'}</button></div><div class="cols"><section class="say"><h3>Ne yapar</h3>${tale ? `<p>${esc(tale)}</p><p class="dim">Kodda açıklama yok, bunu yapısından çıkardım.</p>` : say ? `<p>${esc(cut(say, 260))}</p>` : ''}<p class="dim">${esc(n.sub)}</p></section>${group(f ? 'Çağırdıkları' : 'Kullandıkları', uses, 14, ' data-w="go"')}${group(f ? 'Onu çağıranlar' : 'Onu kullananlar', by, 14, ' data-w="come"')}${m ? group('İçindekiler', m.show, 20) : n.dir ? group('İçindekiler', n.rows, 20) : ''}${f ? `<section class="src"><h3>Kod</h3>${code(f.file, f.l1, Math.min(f.l2, f.l1 + 79))}</section>` : ''}</div></div>`;
   }
   function showDetail() {
     const flow = S.view.t === 'fn', n = S.sel; document.body.classList.toggle('picked', !!n || !!S.edge || flow); if (S.edge) { detail.innerHTML = edgeInfo(S.edge); detail.scrollTop = 0; detail.hidden = false; return; }
@@ -306,23 +316,27 @@
     const spec = buildFlow(f, { plain: S.plain, open: S.open, box: (c, h, l) => mk('f ' + c, h, l), frame: c => mk('fr ' + c, '') }), up = callersOf(f), dy = up.dy, G = [], g = layoutFlow(spec, (el, x, y, w, h) => { y += dy; el._at = [x, y]; el.style.translate = `${x}px ${y}px`; if (w) { el.style.width = w + 'px'; el.style.height = h + 'px'; } }, (p, c, label, arrow) => { if (dy) p = p.map(q => [q[0], q[1] + dy]); G.push(p); W.push(`<path class="w ${c}" d="${roundPath(arrow ? trimEnd(p, 7) : p, D.r)}"/>`); if (arrow) Hd.push(`<path class="wh ${c}" d="${arrowHead(p, 5.5)}"/>`); if (label) { const [a, b] = p, hz = Math.abs(a[1] - b[1]) < 1; T.push(hz ? `<text class="wl ${c}" x="${a[0] + (b[0] > a[0] ? 8 : -8)}" y="${a[1] - 8}" text-anchor="${b[0] > a[0] ? 'start' : 'end'}">${label}</text>` : `<text class="wl ${c}" x="${a[0] + 9}" y="${Math.min((a[1] + b[1]) / 2 + 5, a[1] + 21)}">${label}</text>`); } });
     wires.innerHTML = W.join('') + Hd.join('') + T.join(''); S.w = g.w; S.h = g.h + dy; S.ax = g.ax; flowNeighbours(f, up, G);
   }
-  /* adım şemasının çevresi: üstte bu işi çağıranlar, sağda adımların çağırdıkları */
+  /* adım şemasının çevresi: üstte bu işi çağıranlar, altta adımların çağırdıkları */
   const homeOf = f => { while (f.cb && f.parent) f = f.parent; return f; }, insideOf = (x, f) => { for (; x; x = x.parent) if (x === f) return true; return false; };
-  const ghostOf = (f, s) => { const n = { key: `g${s}:${fnKey(f)}`, name: nameOf(f), f, ghost: s, level: 1, sub: f.file === S.view.f.file ? 'aynı dosyada' : f.file.mod.name, rows: [], what: f.doc || hintFor(f), sure: true, to: { t: 'fn', f } }; n.kind = kindOf(n); n.say = Story.sayFn(f, symOfFn(f)); return n; };
-  const restOf = (n, s, word) => ({ key: `g${s}:more`, name: `${n} ${word} daha`, ghost: s, level: 1, kind: 'folder', sub: '', rows: [], what: '', sure: true, still: true });
+  const ghostOf = (f, s) => { const n = { key: `g${s}:${fnKey(f)}`, name: nameOf(f), f, ghost: s, level: 1, sub: f.file === S.view.f.file ? 'aynı dosyada' : f.file.mod.name, sure: true, fs: [f] }; n.kind = kindOf(n); return n; };
+  function around(l, s) { // komşular; çoksa dosya dosya toplanır
+    const by = new Map, out = [], home = S.view.f.file.mod, many = l.length > 8; for (const f of l) { const m = f.file.mod; if (!by.has(m)) by.set(m, []); by.get(m).push(f); }
+    for (const f of l) { const m = f.file.mod, fs = by.get(m), key = `g${s}:${modKey(m)}`; if (S.wide.has(key) || fs.length < (many ? 2 : m === home ? 9 : 4)) { out.push(ghostOf(f, s)); continue; } if (fs[0] !== f) continue; const n = { key, name: m.name, m, ghost: s, level: 1, fold: true, sub: fs.length + ' fonksiyon', sure: true, fs }; n.kind = kindOf(n); out.push(n); }
+    if (out.length > 11 && !S.wide.has(`g${s}:more`)) { const cut = out.splice(10), fs = cut.flatMap(n => n.fs); out.push({ key: `g${s}:more`, name: `${fs.length} fonksiyon daha`, ghost: s, level: 1, kind: 'folder', fold: true, sub: cut.slice(0, 2).map(n => n.name).join(', '), sure: true, fs }); } return out;
+  }
   function callersOf(f) {
-    let l = [...new Set([...f.in.keys()].map(homeOf))].filter(x => x !== f && !insideOf(x, f)); if (!l.length && f.parent) l = [homeOf(f.parent)]; l.sort((a, b) => Story.weighFn(b) - Story.weighFn(a)); const ns = l.slice(0, 8).map(x => ghostOf(x, 'in')); if (l.length > 8) ns.push(restOf(l.length - 8, 'in', 'yer')); ns.forEach(n => { mkBlock(n); measure(n); });
+    let l = [...new Set([...f.in.keys()].map(homeOf))].filter(x => x !== f && !insideOf(x, f)); if (!l.length && f.parent) l = [homeOf(f.parent)]; l.sort((a, b) => Story.weighFn(b) - Story.weighFn(a)); const ns = around(l, 'in'); ns.forEach(n => { mkBlock(n); measure(n); });
     const rows = []; ns.forEach((n, i) => (rows[i >> 2] ??= []).push(n)); let y = 40; for (const r of rows) { r.forEach(n => n.y = y); y += Math.max(...r.map(n => n.h)) + 26; } ns.rows = rows; ns.dy = ns.length ? y + 42 : 0; return ns;
   }
   function flowNeighbours(f, up, G) {
     const steps = S.steps = [...blocks.querySelectorAll('.f')].filter(el => el._at).map(el => ({ el, flow: true, x: el._at[0], y: el._at[1], w: el.offsetWidth, h: el.offsetHeight, hex: el.classList.contains('hex'), noDown: true, noUp: true })), start = steps.find(s => s.el.classList.contains('start')), to = new Map, edges = [];
     if (start) { start.noUp = false; for (const r of up.rows) { const w = r.reduce((t, n) => t + n.w + 24, -24); let x = Math.max(0, start.x + start.w / 2 - w / 2); for (const n of r) { n.x = Math.round(x); x += n.w + 24; put(n); } } }
     for (const s of steps) for (const a of s.el.querySelectorAll('a.go[data-fn]')) { const t = byId(+a.dataset.fn); if (!t || t.cb || insideOf(t, f)) continue; if (!to.has(t)) to.set(t, new Set); to.get(t).add(s); }
-    const l = [...to], down = l.slice(0, l.length > 15 ? 14 : 15).map(([t, ss]) => { const n = ghostOf(t, 'out'); n.from = [...ss]; return n; }); if (l.length > 15) down.push({ ...restOf(l.length - 14, 'out', 'iş'), from: [] });
-    down.forEach(n => { mkBlock(n); measure(n); n.aim = n.from.length ? n.from[0].y + n.from[0].h / 2 : 1e9; }); down.sort((a, b) => a.aim - b.aim); const x = Math.round(S.w + 96); let y = up.dy || 30; for (const n of down) { n.x = x; n.y = Math.round(Math.max(y, Math.min(n.aim, 1e8) - n.h / 2)); if (n.aim > 1e8) n.y = Math.round(y); y = n.y + n.h + 14; put(n); }
-    S.nodes = [...up, ...down]; for (const n of up) if (!n.still && start) edges.push({ a: n, b: start, main: true, fns: new Map([[f, 1]]) }); for (const n of down) n.from.forEach((s, i) => { s.el._n = s; edges.push({ a: s, b: n, main: !i, fns: new Map([[n.f, 1]]) }); });
+    const down = around([...to.keys()], 'out'); down.forEach(n => { n.from = [...new Set(n.fs.flatMap(t => [...to.get(t)]))].sort((a, b) => a.y - b.y); n.noDown = true; mkBlock(n); measure(n); }); down.sort((a, b) => a.from[0].y - b.from[0].y || a.from[0].x - b.from[0].x);
+    const per = Math.max(4, Math.floor((S.w + 24) / 202)); let y = S.h + 92; for (let i = 0; i < down.length; i += per) { const r = down.slice(i, i + per), w = r.reduce((t, n) => t + n.w + 24, -24); let x = Math.max(0, S.w / 2 - w / 2); for (const n of r) { n.x = Math.round(x); n.y = Math.round(y); x += n.w + 24; put(n); } y += Math.max(...r.map(n => n.h)) + 40; }
+    S.nodes = [...up, ...down]; for (const n of up) if (start) edges.push({ a: n, b: start, main: true, fns: new Map([[f, 1]]) }); for (const n of down) n.from.forEach((s, i) => { s.el._n = s; edges.push({ a: s, b: n, main: !i, fns: new Map(n.fs.filter(t => to.get(t).has(s)).map(t => [t, 1])) }); });
     S.edges = edges; edges.forEach(e => { e.ghost = true; e.names = new Set; }); const all = [...steps, ...S.nodes], R = all.length < 110 && edges.length < 90 ? new Router(all, true) : null; if (R) G.forEach(p => R.mark(p, 9e5)); for (const e of [...edges].sort((a, b) => b.main - a.main)) { const o = all.indexOf(e.a) + 1; e.pts = R?.find(e.a, e.b, o) || elbow(e.a, e.b); R?.mark(e.pts, o); }
-    const n0 = wires.children.length; wires.insertAdjacentHTML('beforeend', edges.map(wireHtml).join('')); edges.forEach((e, i) => { e.g = wires.children[n0 + i]; straighten(e, edges); paintWire(e); }); if (down.length) S.w = x + Math.max(...down.map(n => n.w)); S.h = Math.max(S.h, ...down.map(n => n.y + n.h));
+    const n0 = wires.children.length; wires.insertAdjacentHTML('beforeend', edges.map(wireHtml).join('')); edges.forEach((e, i) => { e.g = wires.children[n0 + i]; straighten(e, edges); paintWire(e); }); S.w = Math.max(S.w, ...S.nodes.map(n => n.x + n.w)); S.h = Math.max(S.h, ...down.map(n => n.y + n.h + 36));
     S.zones = [['in', 'Buraya gelenler', up], ['out', 'Buradan gidenler', down]].filter(z => z[2].length).map(([key, name, nodes]) => ({ key, name, nodes, plain: true })); mkZones();
   }
 
