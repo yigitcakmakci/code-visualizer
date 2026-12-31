@@ -1,89 +1,106 @@
-/* Üç ana tema. Ad listesi style.css'in başında; buradakiler onları doldurur ve kutu biçimlerini değiştirir. */
+/* Görünümler: üç atmosfer (film, kontrol, luks) ve üç samimi (aksam, kagit, pastel) örnek.
+   Ad listesi style.css'in başında. #air zemin, ::before ışık, ::after doku. */
 
-/* ---------- Cyberpunk: karanlıkta piksel dalgası, tek sinyal rengi (asit sarısı), ince neon hatlar ---------- */
-:root[data-look=siber] {
-  color-scheme: dark; --bg: #07090e; --ink: #f2f5f7; --soft: #a9b8c7;
-  --card: #0e141d; --cink: #f2f5f7; --csoft: #a9b8c7; --clink: #6fe9ff; --cline: #3d5a75;
-  --wire: #8a9fb4; --green: #3dffa2; --red: #ff6478; --blue: #6fe9ff; --hex: #f5e10b; --hexline: #f5e10b; --start: #ff4d72; --on: #07090e;
-  --side: #0b0f16; --sink: #f2f5f7; --ssoft: #a9b8c7; --sline: #263648; --slink: #6fe9ff; --codebg: #07090e; --sel: #37350c; --kw: #6fe9ff; --str: #8dffbf; --numc: #ff9dba;
-  --bar: #07090e; --barink: #f2f5f7; --btn: #f5e10b; --btnink: #07090e; --head: Bahnschrift, "DIN Condensed", "Avenir Next Condensed", var(--text);
-  --c0: #25e6ff; --c1: #ff3d8b; --c2: #f5e10b; --c3: #3dffa2; --c4: #ff8a2b; --c5: #a98bff; --c6: #ff5f5f; --c7: #c9dcff;
-  --lw: 3px; --bw: 0px; --br: 0px; --chip: polygon(0 0, calc(100% - 13px) 0, 100% 13px, 100% 100%, 13px 100%, 0 calc(100% - 13px))
+/* ---------- Film: petrol karanlığı, yukarıdan inen soğuk ışık, tek sinyal rengi ---------- */
+:root[data-look=film] {
+  color-scheme: dark; --bg: #060c0e; --ink: #e9f1f0; --soft: #b0c3c3; --mute: #3f575a; --mix: 62%;
+  --card: #0a1214; --cink: #e9f1f0; --csoft: #a3b7b7; --clink: #86d3d1; --cline: #2c4549;
+  --wire: #6f898b; --green: #7bcba9; --red: #ff6076; --blue: #86d3d1; --hex: #1b110d; --hexline: #f0713f; --hexink: #ffd9c6; --start: #f0713f; --startbg: #35150b; --startink: #ffe3d6; --endbg: #142124; --endink: #e9f1f0; --endline: #8fa8a9;
+  --side: #080f11; --sink: #e9f1f0; --ssoft: #9fb3b3; --sline: #1b2b2e; --field: #2f484c; --slink: #86d3d1; --codebg: #050a0b; --sel: #3a1c10; --kw: #86d3d1; --str: #a9cf9f; --numc: #f3a07d;
+  --bar: #060c0e; --barink: #e9f1f0; --btn: #f0713f; --btnink: #0d0402; --head: Bahnschrift, "DIN Alternate", "Avenir Next Condensed", var(--text); --name: var(--head); --ns: 17px;
+  --c0: #5fd3d6; --c1: #f2764c; --c2: #dcb65c; --c3: #82b6ff; --c4: #e8709f; --c5: #7bd0a6; --c6: #b69bf2; --c7: #cfdcdb;
+  --lw: 1.75px; --bw: 1px; --br: 2px; --ui: 2px; --grain: .4; --veil: 45%; --sh: inset 0 1px #ffffff0d, 0 18px 40px #000a; --shot: inset 0 1px #ffffff1a, 0 18px 40px #000a
 }
-[data-look=siber] header { border-bottom: 1px solid var(--sline) }
-[data-look=siber] #home { font-stretch: 85%; font-size: 23px } [data-look=siber] #home::before { width: 24px; height: 24px; border: 0; border-radius: 0; background: var(--btn); clip-path: polygon(0 0, 100% 0, 100% 62%, 62% 100%, 0 100%, 0 62%, 46% 62%, 46% 38%, 0 38%) } [data-look=siber] #home:hover::before { rotate: 90deg }
-[data-look=siber] #q { background: #131b27; color: var(--ink); border-radius: 0; box-shadow: inset 0 0 0 1px var(--cline) } [data-look=siber] #q::placeholder { color: var(--soft) }
-[data-look=siber] #open, [data-look=siber] .quest [data-next] { border-radius: 0; clip-path: polygon(0 0, calc(100% - 11px) 0, 100% 11px, 100% 100%, 11px 100%, 0 calc(100% - 11px)) } [data-look=siber] :is(#reload, #hits, #hits button, #crumbs button, #prog, .track, .track u, .sampleNote, #say, .bar) { border-radius: 0 }
-[data-look=siber] .track { height: 6px }
-[data-look=siber] #stage { background: radial-gradient(95% 60% at 60% 106%, #ff2e5e3d, #ff2e5e12 55%, transparent 80%), var(--bg) }
-[data-look=siber] #stage::before { background: url(pixels.svg) var(--px, 0px) calc(var(--py, 0px) + 190px) / 1200px 900px; -webkit-mask: radial-gradient(72% 68% at 50% 42%, #0004 45%, #000d 100%); mask: radial-gradient(72% 68% at 50% 42%, #0004 45%, #000d 100%) }
-[data-look=siber] #title { left: 20px; padding: 10px 0; background: #07090ed1; box-shadow: 0 0 22px 16px #07090ed1; border-radius: 0 } [data-look=siber] #title h1 { font-stretch: 78%; font-size: 40px; line-height: 1.05; animation: glitch .42s steps(1) } [data-look] .still #title h1 { animation: none } [data-look=siber] #title p { text-shadow: 0 0 6px var(--bg), 0 0 2px var(--bg) }
-@keyframes glitch { 0% { text-shadow: 5px 0 #ff3d8b, -5px 0 #25e6ff; translate: -4px 0; opacity: .5 } 22% { text-shadow: -4px 0 #ff3d8b, 4px 0 #25e6ff; translate: 3px 0; opacity: 1 } 44% { text-shadow: none; translate: 0 0 } 62% { text-shadow: 3px 0 #ff3d8b, -2px 0 #25e6ff; translate: 1px 0 } 78%, 100% { text-shadow: none; translate: 0 0 } }
-[data-look=siber] #say { background: #07090ef2; color: var(--ink); border: 1px solid var(--btn) } [data-look=siber] #say b { color: var(--btn) } [data-look=siber] #tools > div { border: 1px solid var(--cline); border-radius: 0 }
-[data-look=siber] #cheer { border-radius: 0; clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 20px 100%, 0 calc(100% - 20px)); font-stretch: 85%; font-size: 30px }
-/* kutu: dış katman hattın rengi, iç katman karanlık; köşeleri kesik */
-[data-look=siber] .n:not(.type) { background: none; padding: 12px 18px 13px 16px; isolation: isolate } [data-look=siber] .n:not(.type)::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--c); clip-path: var(--chip) }
-[data-look=siber] .n .orb { display: block; position: absolute; inset: 1.5px; z-index: -1; background: color-mix(in srgb, var(--c) 9%, #0a0f17); clip-path: var(--chip); transition: background .15s } [data-look=siber] .n:hover .orb, [data-look=siber] .n.hot .orb { background: color-mix(in srgb, var(--c) 24%, #0a0f17) } [data-look=siber] .n.dir .orb { background: color-mix(in srgb, var(--c) 26%, #0a0f17) }
-[data-look=siber] .n.dir { --ink: var(--cink); --soft: #cfdae4 } [data-look=siber] .n b { font-family: var(--head); font-size: 18px; font-weight: 600 } [data-look=siber] .n .st { border-radius: 0; background: var(--btn); color: var(--btnink) } [data-look=siber] .n .track { height: 4px } [data-look=siber] .n.dir .track u { background: var(--c) }
-[data-look=siber] .n.type { border: 1px dashed var(--cline); background: #0a0f17 } [data-look=siber] .n.seen::after { border-radius: 0; right: -7px; top: -9px; width: 24px; height: 24px; line-height: 24px; clip-path: polygon(0 0, 70% 0, 100% 30%, 100% 100%, 30% 100%, 0 70%) }
-[data-look=siber] .n:not(.type):hover, [data-look=siber] .n.hot { transform: none } [data-look=siber] .n:not(.type):active { transform: translateY(2px) }
-[data-look=siber] .boxes > .n { animation: boot .4s cubic-bezier(.2, .8, .2, 1) backwards; animation-delay: var(--d) } @keyframes boot { from { clip-path: inset(-14px 100% -14px -14px); opacity: .3 } to { clip-path: inset(-14px) } }
-/* hat: opak hale hem ışıltı verir hem kesişen hatları ayırır */
-[data-look=siber] .ec { stroke: color-mix(in srgb, var(--c) 20%, var(--bg)); stroke-width: 11px } [data-look=siber] .run { stroke-width: 3px; stroke-linecap: butt; stroke-dasharray: 26 214 } [data-look=siber] .hot .e { stroke-width: 4px } [data-look=siber] .hot .run { stroke-width: 4px }
-[data-look=siber] :is(.f.step, .f.start, .f.end, .f.fin, .f.tag) { background: none; border: 0; border-radius: 0; isolation: isolate; padding: 10px 18px } [data-look=siber] :is(.f.step, .f.start, .f.end, .f.fin, .f.tag)::before, [data-look=siber] :is(.f.step, .f.start, .f.end, .f.fin, .f.tag)::after { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--k1, var(--cline)); clip-path: var(--chip) } [data-look=siber] :is(.f.step, .f.start, .f.end, .f.fin, .f.tag)::after { inset: 1.5px; background: var(--k2, var(--card)) }
-[data-look=siber] .f.start { --k1: var(--start); --k2: var(--start); font-size: 21px } [data-look=siber] .f.fin, [data-look=siber] .f.end { --k1: var(--ink); --k2: #1a2431; color: var(--ink) } [data-look=siber] .f.end.bad { --k1: var(--red); --k2: #3a0f18 } [data-look=siber] .f.end.soft { --k1: var(--soft); --k2: var(--card) } [data-look=siber] .f.tag { --k1: var(--hex); --k2: var(--hex) } [data-look=siber] .f.tag.else { --k1: var(--soft); --k2: var(--card) }
-[data-look=siber] .fr { border-width: 1.5px; border-radius: 0; background: color-mix(in srgb, var(--k) 6%, transparent) } [data-look=siber] .wires .w { stroke-width: 2.5 }
+[data-look=film] #air { background: radial-gradient(52% 74% at 70% -10%, #58a9aa66, #2f6f7333 45%, transparent 78%), radial-gradient(58% 44% at 4% 106%, #f0713f38, transparent 76%), linear-gradient(#0b181b, #05090a 78%) }
+[data-look=film] #air::before { inset: -12%; background: conic-gradient(from 142deg at 68% 4%, transparent 0deg, #b5e6e32b 6deg, transparent 12deg 17deg, #b5e6e321 21deg, transparent 29deg 38deg, #b5e6e326 43deg, transparent 52deg 60deg, #b5e6e314 65deg, transparent 72deg); -webkit-mask: linear-gradient(#000 20%, transparent 88%); mask: linear-gradient(#000 20%, transparent 88%); transform-origin: 68% 4%; animation: drift 24s ease-in-out infinite alternate } @keyframes drift { from { transform: rotate(-3deg); opacity: .75 } to { transform: rotate(4deg); opacity: 1 } }
+[data-look=film] #air::after { background: url(img/pixels.svg) var(--px, 0) var(--py, 0) / 560px 420px; -webkit-mask: radial-gradient(62% 80% at 72% 0, #0007, #0002 60%, transparent), radial-gradient(48% 42% at 0 100%, #0005, transparent); mask: radial-gradient(62% 80% at 72% 0, #0007, #0002 60%, transparent), radial-gradient(48% 42% at 0 100%, #0005, transparent) }
+[data-look=film] #home, [data-look=film] #title h1, [data-look=film] #panel h2 { font-stretch: 84% } [data-look=film] #title h1 { font-size: 48px; font-weight: 300 } [data-look=film] .facts b { font-stretch: 84%; font-size: 42px }
+[data-look=film] .n { background: linear-gradient(170deg, color-mix(in srgb, var(--c) 12%, #0d1719), #0a1214 62%) } [data-look=film] .n.type { background: #0a121480 }
 
-/* ---------- Samimi: kesme kâğıt gibi yaprak ve çiçekler; her kutunun bir yüzü var, bakılmayanlar uyuyor ---------- */
-:root[data-look=samimi] {
-  color-scheme: light; --bg: #ffe6dc; --ink: #43253b; --soft: #74495f;
-  --card: #fff; --cink: #43253b; --csoft: #74495f; --clink: #a82c63; --cline: #f0b7a5;
-  --wire: #74495f; --green: #17693f; --red: #b12a2a; --blue: #2756ab; --hex: #ffc94a; --hexline: #ffc94a; --start: #ff9a86; --on: #43253b;
-  --side: #fff8f4; --sink: #43253b; --ssoft: #74495f; --sline: #f2cfc2; --slink: #a82c63; --codebg: #fff; --sel: #ffe9ad; --kw: #2756ab; --str: #17693f; --numc: #a82c63;
-  --bar: #fff8f4; --barink: #43253b; --btn: #ff9a86; --btnink: #43253b; --head: ui-rounded, Candara, "Trebuchet MS", var(--text);
-  --c0: #e4573f; --c1: #1f8a7d; --c2: #c07c00; --c3: #4470d6; --c4: #c2468e; --c5: #5d8f22; --c6: #8a60c8; --c7: #a5633a;
-  --lw: 6px; --bw: 3px; --br: 26px
+/* ---------- Kontrol: ölçekli ızgara, cetveller, gerçek sayılar ---------- */
+:root[data-look=kontrol] {
+  color-scheme: dark; --bg: #1b252b; --ink: #e6edef; --soft: #aebdc4; --mute: #5b6f79; --mix: 62%;
+  --card: #202c33; --cink: #e6edef; --csoft: #aebdc4; --clink: #9ccbf0; --cline: #4a5e68;
+  --wire: #8ba1ab; --green: #97d6a5; --red: #ff8f7d; --blue: #9ccbf0; --hex: #2c2f1d; --hexline: #dfc94f; --hexink: #f6ebb0; --start: #e6edef; --startbg: #2a3840; --startink: #fff; --endbg: #131b20; --endink: #e6edef; --endline: #aebdc4;
+  --side: #161f24; --sink: #e6edef; --ssoft: #a6b6bd; --sline: #2e3d45; --field: #465963; --slink: #9ccbf0; --codebg: #11181c; --sel: #3d3a18; --kw: #9ccbf0; --str: #a9d8a4; --numc: #f0b195;
+  --bar: #161f24; --barink: #e6edef; --btn: #dfc94f; --btnink: #17190a; --head: Bahnschrift, "DIN Alternate", "Roboto Condensed", var(--text); --name: var(--head); --ns: 16px;
+  --c0: #8fc6f2; --c1: #dfc94f; --c2: #ec9670; --c3: #90d49f; --c4: #c6a8ee; --c5: #6dcfcb; --c6: #ee98b8; --c7: #c6d2d6;
+  --lw: 1.75px; --bw: 1px; --br: 0px; --ui: 0px; --endr: 0px; --grain: .35; --veil: 80%; --sh: none; --shot: 0 0 0 3px color-mix(in srgb, #dfc94f 22%, transparent)
 }
-[data-look=samimi] #home { font-size: 24px } [data-look=samimi] #home::before { width: 34px; height: 34px; border: 0; background: var(--btn) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34'%3E%3Cg fill='%2343253b'%3E%3Ccircle cx='11.5' cy='14' r='2.4'/%3E%3Ccircle cx='22.5' cy='14' r='2.4'/%3E%3C/g%3E%3Cpath d='M11 20.5q6 6.5 12 0' fill='none' stroke='%2343253b' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E") } [data-look=samimi] #home:hover::before { rotate: -14deg }
-[data-look=samimi] #q { box-shadow: inset 0 0 0 2px var(--sline); border-radius: 22px; padding: 0 18px } [data-look=samimi] :is(#open, #reload, .quest [data-next]) { border-radius: 22px } [data-look=samimi] :is(#tools > div) { border-radius: 22px } [data-look=samimi] #hits { border-radius: 18px } [data-look=samimi] .sampleNote { background: #ffe0a0; border-radius: 18px }
-[data-look=samimi] #stage::before { background: url(petals.svg) var(--px, 0) var(--py, 0) / 1080px 840px; -webkit-mask: radial-gradient(72% 68% at 50% 42%, #0006 45%, #000 100%); mask: radial-gradient(72% 68% at 50% 42%, #0006 45%, #000 100%) }
-[data-look=samimi] #title { background: color-mix(in srgb, var(--bg) 85%, transparent); border-radius: 20px } [data-look=samimi] #title h1 { font-size: 36px; animation: hop .5s cubic-bezier(.3, 1.8, .5, 1) } @keyframes hop { from { translate: 0 14px; opacity: 0 } }
-[data-look=samimi] #say { border-radius: 20px; padding: 12px 20px } [data-look=samimi] #cheer { border-radius: 30px; font-size: 28px }
-[data-look=samimi] .n:not(.type) { width: 252px; min-height: 68px; padding: 11px 16px 12px 64px; border-color: var(--c) } [data-look=samimi] .n b { font-size: 17px } [data-look=samimi] .n.dir { background: color-mix(in srgb, var(--c) 16%, #fff); --ink: var(--cink); --soft: var(--csoft) } [data-look=samimi] .n.dir .track u { background: var(--c) }
-[data-look=samimi] .n:not(.type):hover { transform: scale(1.05) rotate(-1deg) } [data-look=samimi] .n .st { background: #ffe0a0; color: var(--cink); border-radius: 10px; padding: 0 9px } [data-look=samimi] .n.seen::after { color: #fff }
-[data-look=samimi] .n .orb { display: block; position: absolute; left: 11px; top: 11px; width: 42px; height: 42px; border-radius: 50%; background: color-mix(in srgb, var(--c) 34%, #fff) }
-[data-look=samimi] .n .orb::before { content: ""; position: absolute; left: 10px; top: 14px; width: 22px; height: 8px; background: radial-gradient(circle at 4px 4px, var(--cink) 3px, transparent 3.5px), radial-gradient(circle at 18px 4px, var(--cink) 3px, transparent 3.5px); animation: blink 4.6s infinite; animation-delay: var(--d) } @keyframes blink { 0%, 94%, 100% { scale: 1 } 97% { scale: 1 .1 } }
-[data-look=samimi] .n .orb::after { content: ""; position: absolute; left: 14px; top: 25px; width: 10px; height: 5px; border: solid var(--cink); border-width: 0 2px 2px; border-radius: 0 0 9px 9px }
-[data-look=samimi] .n:not(.seen):not(.part):not(:hover):not(.hot) .orb::before { height: 6px; top: 18px; background: radial-gradient(circle at 4px 0, transparent 2.4px, var(--cink) 2.8px 4px, transparent 4.4px) 0 0 / 11px 6px no-repeat, radial-gradient(circle at 7px 0, transparent 2.4px, var(--cink) 2.8px 4px, transparent 4.4px) 11px 0 / 11px 6px no-repeat; animation: none } [data-look=samimi] .n:not(.seen):not(.part):not(:hover):not(.hot) .orb::after { left: 18px; top: 28px; width: 6px; height: 0; border-width: 0 0 2px; border-radius: 0 }
-[data-look=samimi] .run { stroke: #fff; stroke-width: 5px; stroke-dasharray: .1 239.9 } [data-look=samimi] .e { stroke-linecap: round }
-[data-look=samimi] .f.step { border-radius: 20px; padding: 11px 17px } [data-look=samimi] .fr { border-radius: 28px } [data-look=samimi] .f.start { font-size: 21px }
+[data-look=kontrol] #air { background: linear-gradient(#ffffff14 1px, transparent 1px) 0 var(--y, 0) / 100% var(--g, 100px), linear-gradient(90deg, #ffffff14 1px, transparent 1px) var(--x, 0) 0 / var(--g, 100px) 100%, linear-gradient(#ffffff08 1px, transparent 1px) 0 var(--y, 0) / 100% calc(var(--g, 100px) / 5), linear-gradient(90deg, #ffffff08 1px, transparent 1px) var(--x, 0) 0 / calc(var(--g, 100px) / 5) 100% }
+[data-look=kontrol] #air::before { background: radial-gradient(70% 70% at 50% 45%, transparent 40%, #0b1114b3) }
+[data-look=kontrol] #air::after { background: linear-gradient(90deg, #aebdc4 1px, transparent 1px) var(--x, 0) 0 / var(--g, 100px) 11px repeat-x, linear-gradient(90deg, #aebdc4a0 1px, transparent 1px) var(--x, 0) 0 / calc(var(--g, 100px) / 5) 5px repeat-x, linear-gradient(#aebdc4 1px, transparent 1px) 0 var(--y, 0) / 11px var(--g, 100px) repeat-y, linear-gradient(#aebdc4a0 1px, transparent 1px) 0 var(--y, 0) / 5px calc(var(--g, 100px) / 5) repeat-y; opacity: 1 }
+[data-look=kontrol] #title { top: 24px; left: 28px } [data-look=kontrol] #title h1 { font-size: 30px; font-weight: 500 } [data-look=kontrol] #title p { font-size: 14px }
+[data-look=kontrol] #read { display: block; position: absolute; right: 22px; top: 24px; font: 400 14px var(--head); font-variant-numeric: tabular-nums; color: var(--ink); background: var(--bg); border: 1px solid var(--field); padding: 5px 11px; pointer-events: none }
+[data-look=kontrol] .n { padding: 9px 13px 11px } [data-look=kontrol] .n[data-io]::before { content: attr(data-io); display: block; margin: -9px -13px 8px; padding: 4px 13px; font: 400 13px var(--head); color: var(--soft); border-bottom: 1px solid var(--m); background: color-mix(in srgb, var(--c) 13%, transparent) } [data-look=kontrol] .n[data-io].seen::after { top: 8px }
+[data-look=kontrol] .n .orb { display: block; position: absolute; inset: -5px; pointer-events: none; opacity: 0; transition: opacity .3s; --t: linear-gradient(var(--c), var(--c)); background: var(--t) 0 0 / 11px 2px, var(--t) 0 0 / 2px 11px, var(--t) 100% 0 / 11px 2px, var(--t) 100% 0 / 2px 11px, var(--t) 0 100% / 11px 2px, var(--t) 0 100% / 2px 11px, var(--t) 100% 100% / 11px 2px, var(--t) 100% 100% / 2px 11px; background-repeat: no-repeat } [data-look=kontrol] .n:hover .orb, [data-look=kontrol] .n.hot .orb { opacity: 1 } [data-look=kontrol] .n:hover, [data-look=kontrol] .n.hot { box-shadow: none }
+[data-look=kontrol] .facts b { font-size: 30px; font-weight: 400 } [data-look=kontrol] #panel h2 { font-size: 22px; font-weight: 500 } [data-look=kontrol] .facts > div { border-left: 1px solid var(--field); padding-left: 10px }
 
-/* ---------- Modern: açık gri zemin, beyaz kartlar, siyah yazı, tek vurgu (turuncu) ---------- */
-:root[data-look=modern] {
-  color-scheme: light; --bg: #eceef1; --ink: #14171a; --soft: #525a63;
-  --card: #fff; --cink: #14171a; --csoft: #5a626b; --clink: #b23806; --cline: #fff;
-  --wire: #6b747d; --green: #0b6e44; --red: #bd2525; --blue: #1f4cbc; --hex: #14171a; --hexline: #14171a; --hexink: #fff; --start: #ff5a1f; --on: #14171a;
-  --side: #fff; --sink: #14171a; --ssoft: #5a626b; --sline: #e2e5e9; --slink: #b23806; --codebg: #f6f7f8; --sel: #ffe4d6; --kw: #1f4cbc; --str: #0b6340; --numc: #9c2277;
-  --bar: #fff; --barink: #14171a; --btn: #14171a; --btnink: #fff; --head: "Segoe UI Variable Display", "SF Pro Display", "Helvetica Neue", "Segoe UI", var(--text);
-  --c0: #ff5a1f; --c1: #1f4cbc; --c2: #0c8f5c; --c3: #b0279c; --c4: #bd8000; --c5: #0a8aa6; --c6: #7449db; --c7: #14171a;
-  --lw: 2.5px; --bw: 0px; --br: 14px; --from: .95
+/* ---------- Lüks: stüdyo ışığı, saat kadranı gravürü, neredeyse tek renk ---------- */
+:root[data-look=luks] {
+  color-scheme: light; --bg: #dcdcd8; --ink: #151514; --soft: #4c4c47; --mute: #8b8b84; --mix: 66%;
+  --card: #f3f3f0; --cink: #151514; --csoft: #55554f; --clink: #6a1a26; --cline: #bdbdb6;
+  --wire: #6c6c65; --green: #245040; --red: #96202a; --blue: #234468; --hex: #1a1a19; --hexline: #1a1a19; --hexink: #f3f3f0; --start: #6a1a26; --startbg: #6a1a26; --startink: #fff; --endbg: #dcdcd8; --endink: #151514; --endline: #151514;
+  --side: #efefec; --sink: #151514; --ssoft: #55554f; --sline: #d5d5cf; --field: #b4b4ad; --slink: #6a1a26; --codebg: #e7e7e3; --sel: #dfcccb; --kw: #234468; --str: #245040; --numc: #7a2456;
+  --bar: #efefec; --barink: #151514; --btn: #151514; --btnink: #f3f3f0; --head: "Segoe UI Variable Display", "SF Pro Display", "Helvetica Neue", "Segoe UI", var(--text); --name: var(--head);
+  --c0: #7a2231; --c1: #234468; --c2: #245040; --c3: #75551a; --c4: #54376f; --c5: #1d5b62; --c6: #854425; --c7: #262625;
+  --lw: 1.5px; --bw: 0px; --br: 1px; --ui: 1px; --endr: 1px; --grain: .5; --veil: 0%; --spark: #151514; --sh: 0 1px 1px #1515140f, 0 22px 44px -14px #15151438; --shot: 0 1px 1px #1515141a, 0 30px 60px -14px #15151466
 }
-[data-look=modern] header { border-bottom: 1px solid var(--sline) } [data-look=modern] #home { letter-spacing: -.02em; font-weight: 600 } [data-look=modern] #home::before { width: 14px; height: 14px; border: 0; background: var(--c0) } [data-look=modern] #home:hover::before { scale: 1.5 }
-[data-look=modern] #q { background: #f1f3f5 } [data-look=modern] #open, [data-look=modern] #reload, [data-look=modern] .quest [data-next] { font-weight: 600 } [data-look=modern] #open:hover, [data-look=modern] .quest [data-next]:hover { scale: 1.02; background: #2b3036 }
-[data-look=modern] .track u, [data-look=modern] .bar { background: var(--c0) } [data-look=modern] .track { height: 5px } [data-look=modern] .quest .track { height: 8px }
-[data-look=modern] #stage::before { display: none } [data-look=modern] #title { left: 24px; top: 20px; padding: 8px 0; background: none } [data-look=modern] #title h1 { font-size: 38px; font-weight: 600; letter-spacing: -.03em; animation: rise .45s cubic-bezier(.2, .8, .2, 1) } @keyframes rise { from { translate: 0 10px; opacity: 0 } }
-[data-look=modern] #tools > div { border: 0; box-shadow: 0 1px 2px #14171a14, 0 6px 20px #14171a12 } [data-look=modern] .sampleNote { background: #f1f3f5; color: var(--ink) } [data-look=modern] #panel h2 { letter-spacing: -.02em; font-weight: 600 } [data-look=modern] .facts b { font-weight: 600; letter-spacing: -.03em }
-[data-look=modern] .n { padding: 14px 18px 15px; box-shadow: 0 1px 2px #14171a14, 0 8px 24px #14171a14; transition: opacity .15s, transform .2s cubic-bezier(.2, .8, .2, 1), box-shadow .2s } [data-look=modern] .n b { font-weight: 600; font-size: 16.5px; letter-spacing: -.01em }
-[data-look=modern] .n:not(.type):hover, [data-look=modern] .n.hot { transform: translateY(-3px); box-shadow: 0 0 0 2px var(--c), 0 14px 34px #14171a24 } [data-look=modern] .n:not(.type):active { transform: translateY(0) }
-[data-look=modern] .n .orb { display: block; float: left; width: 10px; height: 10px; margin: 6px 9px 0 0; border-radius: 50%; background: var(--c) } [data-look=modern] .n small { clear: left } [data-look=modern] .n .st { position: absolute; left: 16px; top: -11px; background: var(--ink); color: #fff; font-weight: 600; margin: 0 } [data-look=modern] .n .track { height: 4px }
-[data-look=modern] .n.dir { background: var(--card); --ink: var(--cink); --soft: var(--csoft); box-shadow: 0 1px 2px #14171a14, 0 8px 24px #14171a14, 5px 5px 0 -1px #fff, 5px 5px 0 0 #d3d8dd } [data-look=modern] .n.dir .track u { background: var(--c) } [data-look=modern] .n.type { background: none; border: 1.5px dashed #b4bbc3; box-shadow: none }
-[data-look=modern] .n.seen::after { right: 10px; top: 10px; width: 20px; height: 20px; font-size: 13px; line-height: 20px; color: #fff }
-[data-look=modern] .run { stroke-width: 4.5px; stroke: var(--c); stroke-dasharray: .1 239.9 } [data-look=modern] .ec { stroke-width: 9px } [data-look=modern] .boxes > * { animation-timing-function: cubic-bezier(.2, .8, .2, 1) }
-[data-look=modern] .f.step, [data-look=modern] .f.end.soft, [data-look=modern] .f.tag.else { border: 0; box-shadow: 0 1px 2px #14171a14, 0 6px 18px #14171a12 } [data-look=modern] .f.step { border-radius: 14px; padding: 12px 16px } [data-look=modern] :is(.f.hex, .f.tag:not(.else)) { color: var(--hexink); --ink: var(--hexink) } [data-look=modern] .f.start { border-radius: 14px; font-weight: 600 } [data-look=modern] .f.end, [data-look=modern] .f.fin { border-radius: 14px } [data-look=modern] .f.end:not(.soft):not(.bad), [data-look=modern] .f.fin { background: #cfd4da; color: var(--ink) } [data-look=modern] .f.end.bad { color: #fff }
-[data-look=modern] .fr { border-width: 1.5px; background: color-mix(in srgb, var(--k) 5%, transparent) } [data-look=modern] .wires .w { stroke-width: 2 } [data-look=modern] .f.sel { outline-color: var(--c0) }
+[data-look=luks] #air { background: radial-gradient(75% 85% at 32% 8%, #f8f8f6, #e3e3df 48%, #c3c3bd) }
+[data-look=luks] #air::after { background: url(img/guilloche.svg) calc(100% + 420px + var(--px, 0px) * .4) calc(100% + 520px + var(--py, 0px) * .4) / 1500px 1500px no-repeat; opacity: .13; -webkit-mask: linear-gradient(125deg, transparent 22%, #000 62%); mask: linear-gradient(125deg, transparent 22%, #000 62%) }
+[data-look=luks] .flow #air::after { opacity: .08 }
+[data-look=luks] #title h1 { font-size: 54px; font-weight: 250; letter-spacing: -.025em } [data-look=luks] #panel h2 { font-weight: 300; font-size: 30px; letter-spacing: -.015em } [data-look=luks] .facts b { font-weight: 250; font-size: 44px; letter-spacing: -.03em } [data-look=luks] #home { font-weight: 400; letter-spacing: -.01em }
+[data-look=luks] .n { padding: 15px 17px 16px } [data-look=luks] .n b { font-weight: 500 } [data-look=luks] .n .orb { display: block; position: absolute; left: 0; top: 0; height: 2px; width: 34px; background: var(--c); transition: width .6s var(--slow) } [data-look=luks] .n:hover .orb, [data-look=luks] .n.hot .orb { width: 100% }
+[data-look=luks] .n.dir { background: var(--card); box-shadow: 5px 5px 0 -1px #e9e9e5, 5px 5px 0 0 #c4c4bd, var(--sh) } [data-look=luks] .n.type { border: 1px solid #b4b4ad; background: none } [data-look=luks] .f.step, [data-look=luks] .f.end.soft { border-color: transparent }
 
-[data-look] #stage.flow::before { opacity: .5 }
+/* ---------- Akşam: lamba ışığı altında koyu duvar kâğıdı ---------- */
+:root[data-look=aksam] {
+  color-scheme: dark; --bg: #1c100e; --ink: #f7e9d7; --soft: #d1b9a3; --mute: #6f5346; --mix: 62%;
+  --card: #2a1a16; --cink: #f7e9d7; --csoft: #d1b9a3; --clink: #f1ba6c; --cline: #614437;
+  --wire: #a98d78; --green: #b3c884; --red: #f58d76; --blue: #a9c0da; --hex: #3b2413; --hexline: #dda052; --hexink: #ffe6c0; --start: #b0545a; --startbg: #541f27; --startink: #ffe9da; --endbg: #140a09; --endink: #f7e9d7; --endline: #c9ae96;
+  --side: #221411; --sink: #f7e9d7; --ssoft: #cdb49e; --sline: #412a23; --field: #67493b; --slink: #f1ba6c; --codebg: #190e0c; --sel: #553817; --kw: #f1ba6c; --str: #bccb90; --numc: #eba39f;
+  --bar: #221411; --barink: #f7e9d7; --btn: #dda052; --btnink: #1f1108; --head: "Sitka Display", Constantia, "Iowan Old Style", Georgia, serif; --name: "Sitka Text", Constantia, "Iowan Old Style", Georgia, serif;
+  --c0: #e6935f; --c1: #dfb75f; --c2: #aebf70; --c3: #84b8af; --c4: #96b1d8; --c5: #cd97b9; --c6: #dc7870; --c7: #e0caac;
+  --lw: 2px; --bw: 1px; --br: 7px; --ui: 6px; --endr: 22px; --grain: .5; --veil: 0%; --sh: inset 0 1px #ffe6c012, 0 16px 34px #0009; --shot: inset 0 1px #ffe6c02e, 0 16px 34px #0009
+}
+[data-look=aksam] #air { background: radial-gradient(64% 86% at 78% 2%, #8f5026, #60301b 34%, #331b14 66%, transparent 92%), #1a0e0d }
+[data-look=aksam] #air::after { background: url(img/lattice.svg) var(--px, 0) var(--py, 0) / 130px 130px; -webkit-mask: radial-gradient(78% 100% at 78% 2%, #000a, #0005 50%, #0002); mask: radial-gradient(78% 100% at 78% 2%, #000a, #0005 50%, #0002) }
+[data-look=aksam] #air::before { background: radial-gradient(62% 34% at 16% 4%, #150a08e6 20%, transparent), radial-gradient(34% 38% at 80% -6%, #ffce8466, transparent), radial-gradient(90% 90% at 60% 30%, transparent 55%, #0b0504b3); animation: lamp 13s ease-in-out infinite alternate } @keyframes lamp { from { opacity: .82 } to { opacity: 1 } }
+[data-look=aksam] #title h1 { font-size: 45px } [data-look=aksam] .n { padding-left: 35px } [data-look=aksam] .n .orb { display: block; position: absolute; left: 14px; top: 18px; width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--m); transition: background .5s, box-shadow .5s } [data-look=aksam] .n.part .orb { background: linear-gradient(90deg, #ffcf85 50%, transparent 50%); border-color: #ffcf85 } [data-look=aksam] .n.seen .orb { background: #ffcf85; border-color: #ffcf85; box-shadow: 0 0 12px 4px #ffb85a8c } [data-look=aksam] .n.seen::after { display: none } [data-look=aksam] .n.seen b { padding: 0 }
+[data-look=aksam] .n.type { padding-left: 15px }
 
-@media (max-width: 1000px) { [data-look=samimi] .n:not(.type) { width: 206px; padding-left: 58px } [data-look=siber] #title h1, [data-look=samimi] #title h1, [data-look=modern] #title h1 { font-size: 28px } }
-@media (max-width: 560px) { #looks { flex-wrap: wrap } [data-look=siber] #title h1, [data-look=samimi] #title h1, [data-look=modern] #title h1 { font-size: 24px } [data-look=siber] #title, [data-look=modern] #title { left: 14px; top: 8px } }
-@media (prefers-reduced-motion: reduce) { #title h1, .boxes > *, .n .orb::before { animation: none !important } }
+/* ---------- Kâğıt: eski atlas; lifli kâğıt, eş yükselti eğrileri, mürekkep ---------- */
+:root[data-look=kagit] {
+  color-scheme: light; --bg: #ddd2ba; --ink: #251c14; --soft: #42351f; --mute: #83735a; --mix: 66%;
+  --card: #efe8d6; --cink: #251c14; --csoft: #5a4b36; --clink: #83291a; --cline: #8f7f63;
+  --wire: #54462f; --green: #2c4721; --red: #8a2015; --blue: #274660; --hex: #efe8d6; --hexline: #251c14; --hexink: #251c14; --start: #251c14; --startbg: #251c14; --startink: #efe8d6; --endbg: #ddd2ba; --endink: #251c14; --endline: #251c14;
+  --side: #e9e0cc; --sink: #251c14; --ssoft: #5a4b36; --sline: #cbbd9f; --field: #a39272; --slink: #83291a; --codebg: #f1ebdc; --sel: #dfc88f; --kw: #274660; --str: #35522a; --numc: #7a2b52;
+  --bar: #e9e0cc; --barink: #251c14; --btn: #7a2618; --btnink: #fbf3e2; --head: "Palatino Linotype", Palatino, "Book Antiqua", "URW Palladio L", Georgia, serif; --name: var(--head); --ns: 17px; --text: Constantia, "Iowan Old Style", Charter, Georgia, serif;
+  --c0: #95391f; --c1: #28566e; --c2: #55661f; --c3: #83590c; --c4: #653e74; --c5: #286355; --c6: #9a4a2c; --c7: #37302a;
+  --lw: 2px; --bw: 1px; --br: 0px; --ui: 0px; --endr: 0px; --grain: .55; --veil: 0%; --spark: #251c14; --sh: 0 2px 7px #3b2a1430; --shot: 0 5px 18px #3b2a1459
+}
+[data-look=kagit] #air { background: url(img/paper.svg) var(--px, 0) var(--py, 0) }
+[data-look=kagit] #air::after { background: url(img/contours.svg) var(--px, 0) var(--py, 0) / 1200px 900px; -webkit-mask: radial-gradient(72% 70% at 50% 45%, #0003 40%, #000a); mask: radial-gradient(72% 70% at 50% 45%, #0005 35%, #000d) }
+[data-look=kagit] #air::before { background: radial-gradient(85% 85% at 48% 42%, transparent 50%, #6b4a2180) }
+[data-look=kagit] #title h1 { font-size: 44px } [data-look=kagit] .n { padding: 14px 17px 15px } [data-look=kagit] .n .orb { display: block; position: absolute; inset: 3px; border: 1px solid color-mix(in srgb, var(--m) 55%, transparent); pointer-events: none } [data-look=kagit] .n b { font-weight: 700 } [data-look=kagit] #home { font-weight: 700 } [data-look=kagit] .facts b { font-weight: 400 }
+[data-look=kagit] .ec { stroke: #e2d8c2 }
+
+/* ---------- Pastel: üst üste binen kesme kâğıt, kısık tozlu renkler ---------- */
+:root[data-look=pastel] {
+  color-scheme: light; --bg: #cfc3bd; --ink: #2a2126; --soft: #3a2e34; --mute: #8d7c7a; --mix: 62%;
+  --card: #f0e9e5; --cink: #2a2126; --csoft: #5d4e54; --clink: #7a2c4c; --cline: #bfaea8;
+  --wire: #63545a; --green: #1f4935; --red: #84202a; --blue: #2f4b76; --hex: #493a46; --hexline: #493a46; --hexink: #f7efeb; --start: #7d3a4e; --startbg: #7d3a4e; --startink: #fff; --endbg: #ded2cc; --endink: #2a2126; --endline: #6f5e64;
+  --side: #e8dfda; --sink: #2a2126; --ssoft: #5d4e54; --sline: #cfc1ba; --field: #ae9c98; --slink: #7a2c4c; --codebg: #f0e9e5; --sel: #dfc9a8; --kw: #2f4b76; --str: #29553f; --numc: #7a2c4c;
+  --bar: #e8dfda; --barink: #2a2126; --btn: #493a46; --btnink: #f7efeb; --head: Candara, Optima, "Gill Sans", var(--text); --name: var(--head); --ns: 17px;
+  --c0: #a5475a; --c1: #44688e; --c2: #54754f; --c3: #94692a; --c4: #7e5688; --c5: #347474; --c6: #a25c3f; --c7: #54474c;
+  --lw: 2.25px; --bw: 1px; --br: 12px; --ui: 10px; --endr: 22px; --grain: .4; --veil: 0%; --spark: #fff; --sh: 0 1px 2px #33232a24, 0 12px 26px -8px #33232a4d; --shot: 0 1px 2px #33232a33, 0 18px 38px -8px #33232a80
+}
+[data-look=pastel] #air { background: #cfc3bd url(img/layers.svg) center / cover }
+[data-look=pastel] #title h1 { font-size: 44px } [data-look=pastel] .n { padding-left: 21px; overflow: hidden } [data-look=pastel] .n .orb { display: block; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--m); transition: background .3s } [data-look=pastel] .n:hover .orb, [data-look=pastel] .n.hot .orb { background: var(--c) } [data-look=pastel] .n { border-color: transparent } [data-look=pastel] .n.type { border-color: var(--cline); padding-left: 15px }
+
+/* karanlık görünümlerde seçilen hat ışır */
+:is([data-look=film], [data-look=aksam]) .net > g.hot { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--c) 75%, transparent)) }
+:is([data-look=film], [data-look=aksam]) .n.hot:not(.type), :is([data-look=film], [data-look=aksam]) .n:not(.type):hover { box-shadow: var(--shot), 0 0 26px color-mix(in srgb, var(--c) 34%, transparent) }
+
+@media (max-width: 1000px) { :root[data-look] #title h1 { font-size: 30px } [data-look=kontrol] #read { display: none } }
+@media (max-width: 560px) { :root[data-look] #title h1 { font-size: 25px } }

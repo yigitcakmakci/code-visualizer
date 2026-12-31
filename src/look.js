@@ -1,8 +1,11 @@
-/* Görünümler, sesler, kutlama ve keşif ilerlemesi. */
-const LOOKS = { // r: hat köşesi, cut: 45 derece köşe, head: ok başı; gerisi seslerin tınısı
-  siber: { name: 'Cyberpunk', r: 16, cut: true, head: 7, wave: 'sawtooth', notes: [147, 220, 294, 440], hold: .2, vol: .05, soft: 900 },
-  samimi: { name: 'Samimi', r: 40, head: 11, wave: 'sine', notes: [523, 659, 784, 1047], hold: .13, vol: .08 },
-  modern: { name: 'Modern', r: 14, head: 7, wave: 'triangle', notes: [440, 587, 659, 880], hold: .08, vol: .05 }
+/* Görünümler, sesler, ışık geçişi ve keşif ilerlemesi. */
+const LOOKS = { // group: seçicideki başlık, r: hat köşesi, cut: 45 derece köşe, head: ok başı; gerisi seslerin tınısı
+  film: { group: 'Atmosfer', name: 'Film', r: 7, head: 5, wave: 'sine', notes: [98, 147, 196, 294], hold: .6, vol: .09 },
+  kontrol: { group: 'Atmosfer', name: 'Kontrol', r: 9, cut: true, head: 5, wave: 'triangle', notes: [330, 440, 494, 660], hold: .05, vol: .05, soft: 1800 },
+  luks: { group: 'Atmosfer', name: 'Lüks', r: 30, head: 4.5, wave: 'sine', notes: [220, 330, 440, 554], hold: .35, vol: .05 },
+  aksam: { group: 'Samimi', name: 'Akşam', r: 22, head: 6, wave: 'triangle', notes: [147, 196, 247, 294], hold: .4, vol: .07, soft: 900 },
+  kagit: { group: 'Samimi', name: 'Kâğıt', r: 12, head: 6, wave: 'triangle', notes: [196, 262, 294, 392], hold: .12, vol: .06, soft: 1100 },
+  pastel: { group: 'Samimi', name: 'Pastel', r: 26, head: 6, wave: 'sine', notes: [262, 330, 392, 523], hold: .25, vol: .06 }
 };
 const store = { get(k, d) { try { return localStorage.getItem(k) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { } } };
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -18,13 +21,9 @@ function sound(kind, look, on) {
   } catch (e) { console.warn('Ses çalınamadı', e); }
 }
 
-function confetti(host, x, y, n = 42) {
-  if (calm()) return;
-  for (let i = 0; i < n; i++) {
-    const d = document.createElement('i'), a = Math.random() * Math.PI * 2, v = 90 + Math.random() * 230, dx = Math.cos(a) * v, dy = Math.sin(a) * v - 130, s = 7 + Math.random() * 9;
-    d.className = 'bit'; d.style.cssText = `left:${x}px;top:${y}px;width:${s}px;height:${s * (i % 3 ? 1 : .5)}px;background:var(--c${i % 8});border-radius:${i % 2 ? '50%' : '2px'}`; host.append(d);
-    d.animate([{ transform: 'translate(0,0) scale(.3)', opacity: 1 }, { transform: `translate(${dx * .8}px,${dy}px) rotate(${v}deg)`, opacity: 1, offset: .45, easing: 'ease-in' }, { transform: `translate(${dx}px,${dy + 330}px) rotate(${v * 3}deg)`, opacity: 0 }], { duration: 1100 + Math.random() * 700, easing: 'cubic-bezier(.1,.8,.4,1)' }); setTimeout(() => d.remove(), 1850);
-  }
+function sweep(host) { // bir dosya bitince sahnenin üstünden geçen ışık
+  if (calm()) return; const d = document.createElement('i'); d.className = 'sweep'; host.append(d);
+  d.animate([{ transform: 'translateX(-70%)', opacity: 0 }, { opacity: 1, offset: .35 }, { transform: 'translateX(170%)', opacity: 0 }], { duration: 1900, easing: 'cubic-bezier(.4,0,.3,1)' }); setTimeout(() => d.remove(), 1850);
 }
 
 /* keşif: açılan fonksiyonlar sayılır; fonksiyonu olmayan dosya açılınca sayılır */

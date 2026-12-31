@@ -1,9 +1,9 @@
 /* Ekran: klasör okuma, gezinme, harita, akış ve yan panel. */
 {
   const $ = s => document.querySelector(s), stage = $('#stage'), world = $('#world'), boxes = $('#boxes'), wires = $('#wires'), panel = $('#panel');
-  const S = { P: null, view: null, open: new Set, handle: null, z: 1, x: 0, y: 0, w: 0, h: 0, sample: false, nodes: [], look: store.get('cv-theme', 'siber'), sound: store.get('cv-sound', '1') === '1', plain: store.get('cv-plain', '1') !== '0' };
+  const S = { P: null, view: null, open: new Set, handle: null, z: 1, x: 0, y: 0, w: 0, h: 0, sample: false, nodes: [], look: store.get('cv-theme', 'film'), sound: store.get('cv-sound', '1') === '1', plain: store.get('cv-plain', '1') !== '0' };
   const FLAT = 24; // bu sayıya kadar dosyalar tek haritada, fazlası klasör klasör
-  if (!LOOKS[S.look]) S.look = 'siber'; const play = k => sound(k, S.look, S.sound);
+  if (!LOOKS[S.look]) S.look = 'film'; const play = k => sound(k, S.look, S.sound);
   const num = n => n.toLocaleString('tr-TR');
   const fnTitle = f => (f.cls && f.kind !== 'top' && f.name !== f.cls ? f.cls + '.' : '') + f.name;
   const about = f => f.doc || hintFor(f);
@@ -70,8 +70,8 @@
     if (!fly) return; if (up) r = spot(old); world.before(ghost);
     const W = stage.clientWidth, H = stage.clientHeight, C = [W / 2, H / 2], q = r || { x: C[0], y: C[1] }, k = r ? Math.max(1.6, Math.min(7, Math.min(W / r.w, H / r.h) * .8)) : 1.12, now = { x: S.x, y: S.y, z: S.z };
     const tf = t => `translate(${t.x}px,${t.y}px) scale(${t.z})`, big = t => ({ x: C[0] + k * (t.x - q.x), y: C[1] + k * (t.y - q.y), z: t.z * k }), tiny = t => ({ x: q.x + (t.x - C[0]) / k, y: q.y + (t.y - C[1]) / k, z: t.z / k });
-    ghost.animate([{ transform: tf(from), opacity: 1 }, { opacity: 0, offset: .75 }, { transform: tf(up ? tiny(from) : big(from)), opacity: 0 }], { duration: 420, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' }); setTimeout(() => ghost.remove(), 430);
-    S.fly = world.animate([{ transform: tf(up ? big(now) : tiny(now)), opacity: 0 }, { opacity: 1, offset: .5 }, { transform: tf(now), opacity: 1 }], { duration: 520, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    ghost.animate([{ transform: tf(from), opacity: 1 }, { opacity: 0, offset: .75 }, { transform: tf(up ? tiny(from) : big(from)), opacity: 0 }], { duration: 520, easing: 'cubic-bezier(.4,0,.5,1)', fill: 'forwards' }); setTimeout(() => ghost.remove(), 530);
+    S.fly = world.animate([{ transform: tf(up ? big(now) : tiny(now)), opacity: 0 }, { opacity: 1, offset: .5 }, { transform: tf(now), opacity: 1 }], { duration: 760, easing: 'cubic-bezier(.2,.7,.15,1)' });
   }
   const parentView = v => v.t === 'fn' ? (v.f.parent ? { t: 'fn', f: v.f.parent } : { t: 'mod', m: v.f.file.mod }) : v.t === 'mod' ? { t: 'map', scope: scopeOf(v.m) } : v.scope ? { t: 'map', scope: v.scope.includes('/') ? up(v.scope) : '' } : null;
   const up = s => { let d = dirOf(s); while (d && items(d).length < 2) d = dirOf(d); return d; };
@@ -94,7 +94,7 @@
   const mkEl = (cls, html, tag = 'div') => { const d = document.createElement(tag); d.className = cls; d.innerHTML = html; boxes.append(d); return d; };
   const put = (el, x, y, w, h) => { el.style.translate = `${x}px ${y}px`; if (S.view.t === 'fn') el.style.setProperty('--d', Math.round(Math.min(700, Math.max(0, y) * .4)) + 'ms'); if (w) { el.style.width = w + 'px'; el.style.height = h + 'px'; } };
   function draw(still) {
-    boxes.replaceChildren(); wires.replaceChildren(); S.nodes = []; stage.classList.remove('hov', 'busyMap'); stage.classList.toggle('still', !!still); stage.classList.toggle('flow', S.view.t === 'fn'); say(''); const v = S.view; $('#mode').hidden = v.t !== 'fn'; for (const b of $('#mode').children) b.classList.toggle('on', (b.dataset.plain === '1') === S.plain);
+    boxes.replaceChildren(); wires.replaceChildren(); S.nodes = []; S.links = 0; stage.classList.remove('hov', 'busyMap'); stage.classList.toggle('still', !!still); stage.classList.toggle('flow', S.view.t === 'fn'); say(''); const v = S.view; $('#mode').hidden = v.t !== 'fn'; for (const b of $('#mode').children) b.classList.toggle('on', (b.dataset.plain === '1') === S.plain);
     if (v.t === 'map') drawMap(v.scope); else if (v.t === 'mod') drawMod(v.m); else drawFn(v.f);
   }
   const title = (h, p) => { const t = document.createElement('h1'); t.textContent = h; $('#title h1').replaceWith(t); $('#title p').textContent = p; };
@@ -107,7 +107,8 @@
   }
 
   function graph(nodes, edges, looseTitle, words) { // nodes: {el, to, name, key}; words: [çıkan okların adı, gelen okların adı]
-    const L = LOOKS[S.look]; for (const n of nodes) { n.w = n.el.offsetWidth; n.h = n.el.offsetHeight; }
+    const L = LOOKS[S.look]; S.links = edges.length; for (const e of edges) { e.a.go = (e.a.go || 0) + 1; e.b.come = (e.b.come || 0) + 1; }
+    for (const n of nodes) if (n.go || n.come) n.el.dataset.io = `${n.come || 0} gelen, ${n.go || 0} giden`; for (const n of nodes) { n.w = n.el.offsetWidth; n.h = n.el.offsetHeight; }
     const aw = stage.clientWidth - 48, ah = stage.clientHeight - 190, size = g => Math.min(1.1, aw / g.w, ah / g.h), side = layoutGraph(nodes, edges, aw), down = layoutGraph(nodes, edges, aw, true), tall = size(down) > size(side) * 1.15 || size(side) < .72 && aw / down.w > aw / side.w * 1.15, g = tall ? down : layoutGraph(nodes, edges, aw); S.tall = tall; paint(nodes, edges);
     stage.classList.toggle('busyMap', edges.length > 90); edges.forEach((e, i) => e.i = i);
     wires.innerHTML = g.nets.map(t => {
@@ -154,13 +155,16 @@
       const d = `style="--d:${Math.round(Math.min(700, Math.max(0, p[0][1]) * .4)) + 120}ms"`; svg.push(`<path class="w ${c}" ${d} d="${roundPath(arrow ? trimEnd(p, 7) : p, 12)}"/>`); if (arrow) heads.push(`<path class="wh ${c}" ${d} d="${arrowHead(p)}"/>`);
       if (label) { const [a, b] = p, hz = Math.abs(a[1] - b[1]) < 1; labels.push(hz ? `<text class="wl ${c}" x="${a[0] + (b[0] > a[0] ? 8 : -8)}" y="${a[1] - 8}" text-anchor="${b[0] > a[0] ? 'start' : 'end'}">${label}</text>` : `<text class="wl ${c}" x="${a[0] + 9}" y="${Math.min((a[1] + b[1]) / 2 + 5, a[1] + 21)}">${label}</text>`); }
     });
-    wires.innerHTML = svg.join('') + heads.join('') + labels.join(''); S.w = g.w; S.h = g.h; S.ax = g.ax; title(fnTitle(f), cut(about(f), 150) || 'Yukarıdan aşağı oku. Mavi, altı çizili adlar başka bir fonksiyona götürür.'); fit(true); fnPanel(f);
+    wires.innerHTML = svg.join('') + heads.join('') + labels.join(''); S.w = g.w; S.h = g.h; S.ax = g.ax; title(fnTitle(f), cut(about(f), 150) || 'Yukarıdan aşağı oku. Altı çizili adlar başka bir fonksiyona götürür.'); fit(true); fnPanel(f);
   }
 
   /* ---------- yakınlaştırma ve kaydırma ---------- */
-  const apply = () => { S.fly?.cancel(); S.fly = null; world.style.transform = `translate(${S.x}px,${S.y}px) scale(${S.z})`; stage.style.setProperty('--px', S.x * .25 + 'px'); stage.style.setProperty('--py', S.y * .25 + 'px'); };
+  const apply = () => { S.fly?.cancel(); S.fly = null; world.style.transform = `translate(${S.x}px,${S.y}px) scale(${S.z})`; 
+    let g = 100 * S.z; while (g < 70) g *= 2; while (g >= 140) g /= 2; for (const [k, v] of [['--px', S.x * .25], ['--py', S.y * .25], ['--x', S.x], ['--y', S.y], ['--g', g]]) stage.style.setProperty(k, v + 'px'); // --g: cetvel aralığı
+    $('#read').textContent = (S.nodes.length ? `${num(S.nodes.length)} kutu, ${num(S.links)} ok, ` : '') + `yakınlık %${Math.round(S.z * 100)}`;
+  };
   function fit(first) {
-    const W = stage.clientWidth, H = stage.clientHeight, top = $('#title').offsetHeight + 38, fn = S.view.t === 'fn', aw = W - 48, ah = H - top - 76;
+    const W = stage.clientWidth, H = stage.clientHeight, top = $('#title').offsetHeight + 38, fn = S.view.t === 'fn', aw = W - 48, ah = H - top - $('#tools').offsetHeight - 34;
     let z = Math.min(1.1, aw / S.w, ah / S.h); if (first) z = fn ? Math.min(1, Math.max(.62, aw / S.w)) : S.tall ? Math.max(z, Math.min(.9, aw / S.w)) : Math.max(.55, z); S.z = z || 1;
     S.x = S.w * S.z <= aw ? (W - S.w * S.z) / 2 : fn && first ? Math.min(24, W / 2 - S.ax * S.z) : 24; S.y = S.h * S.z <= ah && !fn ? top + (ah - S.h * S.z) / 2 : top; apply();
   }
@@ -201,13 +205,13 @@
   const show = html => { panel.innerHTML = html; panel.scrollTop = 0; };
   /* ---------- keşif, görünüm, ses ---------- */
   function progress() { const p = S.trip.of(...S.P.mods); $('#prog span').textContent = p.done === p.all ? 'Hepsine baktın' : `${num(p.done)} / ${num(p.all)} keşfedildi`; $('#prog u').style.width = p.done / p.all * 100 + '%'; }
-  function onward() { const v = S.view, to = S.P && S.trip.next(v.t === 'map' ? null : modOf(v)); if (to) go(to); else { play('done'); confetti(stage, stage.clientWidth / 2, stage.clientHeight * .42, 90); } }
+  function onward() { const v = S.view, to = S.P && S.trip.next(v.t === 'map' ? null : modOf(v)); if (to) go(to); else { play('done'); sweep(stage); } }
   function cheer(m) {
     const all = S.trip.of(...S.P.mods), end = all.done === all.all, d = document.createElement('div'); $('#cheer')?.remove(); d.id = 'cheer'; d.setAttribute('role', 'status'); d.innerHTML = end ? `Bütün proje tamam<small>${num(all.all)} parçanın hepsine baktın</small>` : `${esc(m.name)} tamam<small>${m.show.length > 1 ? `${num(m.show.length)} fonksiyonun hepsine baktın` : 'Bu dosyada bakılacak yer kalmadı'}</small>`;
-    stage.append(d); setTimeout(() => d.remove(), 2600); setTimeout(() => play('done'), 160); confetti(stage, stage.clientWidth / 2, stage.clientHeight * .42, end ? 120 : 46);
+    stage.append(d); setTimeout(() => d.remove(), 2600); setTimeout(() => play('done'), 160); sweep(stage);
   }
   $('#prog').onclick = onward;
-  $('#looks').innerHTML = Object.entries(LOOKS).map(([k, l]) => `<button data-set="${k}">${l.name}</button>`).join('');
+  let group = ''; $('#looks').innerHTML = Object.entries(LOOKS).map(([k, l]) => (l.group === group ? '' : `<span>${group = l.group}</span>`) + `<button data-set="${k}">${l.name}</button>`).join('');
   const dress = () => { document.documentElement.dataset.look = S.look; for (const b of $('#looks').querySelectorAll('[data-set]')) { const on = b.dataset.set === S.look; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } $('#mute').textContent = S.sound ? 'Ses açık' : 'Ses kapalı'; };
   $('#looks').onclick = e => { const k = e.target.closest('button')?.dataset.set; if (!k || k === S.look) return; S.look = k; store.set('cv-theme', k); dress(); play('look'); if (S.view) draw(); };
   $('#mute').onclick = () => { S.sound = !S.sound; store.set('cv-sound', S.sound ? '1' : '0'); dress(); play('tap'); };
@@ -218,7 +222,7 @@
     const longest = mods.flatMap(m => m.show).filter(f => f.kind !== 'top').sort((a, b) => (b.l2 - b.l1) - (a.l2 - a.l1)).slice(0, 3);
     show(`${S.sample ? '<div class="sampleNote">Bu bir örnek proje. Kendi kodunu görmek için klasörü pencereye sürükle ya da <button data-pick>klasör seç</button>. Kodun bilgisayarından çıkmaz.</div>' : ''}<h2>${esc(scope || P.name)}</h2><p class="dim">${esc(Object.entries(langs).sort((a, b) => b[1] - a[1]).map(([l, n]) => Object.keys(langs).length > 1 ? `${l} %${Math.max(1, Math.round(n / tot * 100))}` : l).join(', '))}</p>${facts([[tot, 'dosya'], [mods.reduce((s, m) => s + m.show.length, 0), 'fonksiyon'], [mods.reduce((s, m) => s + m.lines, 0), 'satır']])}${quest(mods)}${block('Okumaya buradan başla', starts.map(m => m.main ? row(`data-fn="${m.main.id}"`, m.name, cut(m.doc, 110) || (m.main.kind === 'top' ? 'Program burada başlıyor' : `Program buradaki ${m.main.name} ile başlıyor`)) : row(`data-go="${m.id}"`, m.name, cut(m.doc, 110) || 'Kimse bunu çağırmıyor, o başkalarını çağırıyor')), 4)}${block('En çok kullanılan dosyalar', used.map(m => row(`data-go="${m.id}"`, m.name, `${m.in.size} dosya kullanıyor`, `<i class="bar" style="width:${m.in.size / top * 100}%"></i>`)))}${block('En uzun fonksiyonlar', longest.map(f => row(`data-fn="${f.id}"`, fnTitle(f), `${num(f.l2 - f.l1 + 1)} satır, ${f.file.mod.name}`)))}${sk.length && !scope ? `<p class="dim" style="margin-top:20px">Haritada olmayanlar: ${esc(sk.join(', '))}.</p>` : ''}`); countUp();
   }
-  const quest = mods => { const p = S.trip.of(...mods); return `<div class="quest"><b>${p.done === p.all ? 'Hepsine baktın' : p.done ? `%${Math.max(1, Math.floor(p.done / p.all * 100))} keşfedildi` : 'Keşfe başla'}</b><i class="track"><u style="width:${p.done / p.all * 100}%"></u></i><div>${p.done < p.all ? `<button data-next>${p.done ? 'Sıradaki yere git' : 'Hadi bakalım'}</button>` : ''}${p.done ? '<button data-reset>Keşfi sıfırla</button>' : ''}</div></div>`; };
+  const quest = mods => { const p = S.trip.of(...mods); return `<div class="quest"><b>${p.done === p.all ? 'Hepsine baktın' : p.done ? `%${Math.max(1, Math.floor(p.done / p.all * 100))} keşfedildi` : 'Keşif'}</b><i class="track"><u style="width:${p.done / p.all * 100}%"></u></i><div>${p.done < p.all ? `<button data-next>${p.done ? 'Sıradaki yere git' : 'Keşfe başla'}</button>` : ''}${p.done ? '<button data-reset>Keşfi sıfırla</button>' : ''}</div></div>`; };
   function modPanel(m) {
     const rel = mp => [...mp].sort((a, b) => b[1].size - a[1].size).map(([o, s]) => row(`data-go="${o.id}"`, o.name, cut([...s].join(', '), 90)));
     show(`<h2>${esc(m.name)}</h2><p class="dim">${esc(m.files.map(f => f.path).join(', '))}</p>${m.doc ? `<p class="lead">${esc(cut(m.doc, 420))}</p>` : ''}${facts([[m.show.length, 'fonksiyon'], [m.types.length, 'veri yapısı'], [m.lines, 'satır']])}${block('Bunu kullananlar', rel(m.in))}${block('Bunun kullandıkları', rel(m.out))}${m.files.map((f, i) => `<h3>${m.files.length > 1 ? esc(baseOf(f.path)) : 'Kod'}</h3>${code(f, 1, Math.min(f.lines, 600))}${f.lines > 600 ? `<p class="dim">İlk 600 satır gösteriliyor. Tamamı için fonksiyonlara tek tek bak.</p>` : ''}`).join('')}`);

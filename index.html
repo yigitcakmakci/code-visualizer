@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="tr" data-look="siber">
+<html lang="tr" data-look="film">
 <head>
 <meta charset="utf-8">
 <title>Code Visualizer</title>
-<meta name="claude:search" content="Bir yazılım projesinin klasörünü tıklanabilir bir haritaya çeviren araç. Kutular dosyaları ve fonksiyonları, renkli hatlar kimin kimi kullandığını gösterir; fonksiyona tıklayınca akış şeması ve kod satırları açılır. Cyberpunk, samimi ve modern görünümleri olan kod görselleştirici. JavaScript, TypeScript, C#, Java, C ve C++ okur.">
+<meta name="claude:search" content="Bir yazılım projesinin klasörünü tıklanabilir bir haritaya çeviren araç. Kutular dosyaları ve fonksiyonları, renkli hatlar kimin kimi kullandığını gösterir; fonksiyona tıklayınca akış şeması ve kod satırları açılır. Film, Kontrol, Lüks, Akşam, Kâğıt ve Pastel görünümleri olan kod görselleştirici. JavaScript, TypeScript, C#, Java, C ve C++ okur.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="src/style.css">
 <link rel="stylesheet" href="src/themes.css">
@@ -23,8 +23,10 @@
 </header>
 <main>
   <section id="stage" tabindex="0" aria-label="Harita">
+    <div id="air" aria-hidden="true"></div>
     <div id="world" class="world"><svg id="wires" class="wires"></svg><div id="boxes" class="boxes"></div></div>
     <div id="title"><h1></h1><p></p></div>
+    <div id="read" aria-hidden="true"></div>
     <div id="say" hidden></div>
     <div id="tools">
       <div id="mode" role="group" aria-label="Kutulardaki yazı"><button data-plain="1">Sade</button><button data-plain="0">Kod</button></div>

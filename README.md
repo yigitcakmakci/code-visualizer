@@ -21,13 +21,20 @@ Her ok, çıktığı kutunun rengindedir ve o kutunun kullandığı yere gider. 
 
 ## Görünümler
 
-Sağ alttan seçilir. Hepsi aynı haritayı gösterir, yalnız havası değişir.
+Sağ alttan seçilir. Hepsi aynı haritayı gösterir, yalnız havası değişir. Oklar durgunken kısık renktedir; bir kutunun üstüne gelince yalnız onun yolları parlar.
 
-- **Cyberpunk:** karanlıkta akan piksel dalgası, ince neon hatlar, tek sinyal rengi.
-- **Samimi:** kesme kâğıt gibi yaprak ve çiçek desenleri. Her kutunun bir yüzü var, fonksiyonlarına baktıkça uyanır.
-- **Modern:** açık zemin, beyaz kartlar, tek vurgu rengi.
+Atmosfer:
 
-Açtığın fonksiyonlar sayılır, bir dosyadaki fonksiyonların hepsine bakınca küçük bir kutlama çıkar. İlerleme, ses ve görünüm seçimi yalnız bu tarayıcıda saklanır.
+- **Film:** petrol karanlığı, yukarıdan inen soğuk ışık, tek sinyal rengi.
+- **Kontrol:** haritayla ölçeklenen ızgara, cetveller, her kutuda gelen ve giden ok sayısı.
+- **Lüks:** stüdyo ışığı, saat kadranı gravürü, neredeyse tek renk.
+Samimi:
+
+- **Akşam:** lamba ışığı altında koyu duvar kâğıdı. Bir dosyanın hepsine bakınca kutusundaki lamba yanar.
+- **Kâğıt:** eski atlas; lifli kâğıt, yükselti eğrileri, mürekkep.
+- **Pastel:** üst üste binen kesme kâğıt, kısık tozlu renkler.
+
+Açtığın fonksiyonlar sayılır, bir dosyadaki fonksiyonların hepsine bakınca ekrandan kısa bir ışık geçer. İlerleme, ses ve görünüm seçimi yalnız bu tarayıcıda saklanır.
 
 | Ne yapmak istiyorsun | Nasıl |
 | --- | --- |
@@ -56,9 +63,10 @@ Açtığın fonksiyonlar sayılır, bir dosyadaki fonksiyonların hepsine bakın
 | `src/explain.js` | Kod satırlarını sade etiketlere çevirir |
 | `src/flow.js` | Akış şemasını kurar ve yerleştirir |
 | `src/graph.js` | Haritayı ve okları yerleştirir |
-| `src/look.js` | Görünüm listesi, sesler, kutlama ve keşif ilerlemesi |
-| `src/themes.css` | Üç görünümün renkleri ve biçimleri |
-| `src/pixels.svg`, `src/petals.svg` | Cyberpunk ve Samimi'nin arka plan desenleri |
+| `src/look.js` | Görünüm listesi, sesler, ışık geçişi ve keşif ilerlemesi |
+| `src/style.css` | Bütün görünümlerin ortak yapısı |
+| `src/themes.css` | Altı görünümün renkleri, ışığı ve biçimleri |
+| `src/img/` | Arka plan dokuları: gren, nokta alanı, gravür, duvar kâğıdı, lifli kâğıt, eş yükselti eğrileri, kesme kâğıt |
 | `src/app.js` | Klasör okuma, gezinme, yan panel |
 | `src/sample.js` | Açılıştaki örnek proje |
 | `test/` | Okuyucu testleri, `test/index.html` dosyasını tarayıcıda aç |
