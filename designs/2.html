@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>2 Stüdyo</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="base.css">
+<style>
+/* 2 Stüdyo: koyu çalışma masası; solda dosyalar, ortada tahta, sağda seçilenin anlatımı */
+:root { color-scheme: dark; --font: "Segoe UI Variable Small", "Segoe UI", system-ui, sans-serif; --din: Bahnschrift, "DIN Alternate", "Segoe UI", sans-serif; --h2: 600 20px/1.2 var(--din);
+  --bg: #1a1a1d; --ink: #efeff1; --soft: #a3a3ab; --card: #28282c; --line: #3a3a40; --hover: #333338; --chip: #313136; --hover2: #3e3e45; --wire: #5d5d66; --go: #7db4ff; --come: #f2a76b; --btn: #efeff1; --btnink: #1a1a1d; --note: #ece5d3; --noteink: #2b2618; --focus: #fff;
+  --f-flow: #efeff1; --f-out: #7db4ff; --f-data: #67cdae; --f-work: #f2a76b; --f-guard: #ee8fb0; --pop: 0 16px 50px rgb(0 0 0 / .5); --sh: none; --symr: 9px; --btnr: 7px;
+  --code: #1a1a1d; --ln: #85858e; --sel: #31435e; --ck: #7db4ff; --cs: #67cdae; --cm: #f2a76b; --br: 8px; --verb: #7db4ff; --ask: #4a3a2b; --askink: #ffdcbc; --endbg: #efeff1; --endink: #1a1a1d; --bad: #5a2a35; --badink: #ffd9e0; --badline: #f07f92; --yes: #67cdae; --frame: #3f5273; --framebg: rgb(125 180 255 / .04); --fwire: #7a7a84 }
+body { display: grid; grid-template: 50px minmax(0, 1fr) / 244px minmax(0, 1fr) 328px }
+.bar { grid-column: 1 / -1; display: flex; align-items: center; gap: 4px; padding: 0 12px 0 18px; background: #232327; border-bottom: 1px solid var(--line); z-index: 25 } .bar > b { font: 600 16px var(--din); width: 214px; flex: none } #crumbs { flex: 1 } .bar button { white-space: nowrap } .bar > button, .bar .grp button { height: 32px; padding: 0 11px; border-radius: 7px } .bar > button:hover:not(:disabled), .bar .grp button:hover { background: var(--hover) } .bar .open { background: var(--ink); color: var(--bg); font-weight: 600; margin-left: 8px } .bar .open:hover { background: #fff !important } .grp { display: flex; border: 1px solid var(--line); border-radius: 8px; margin-left: 6px } #zoom { min-width: 54px; text-align: center }
+#left { background: #232327; border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0 } #left .find { padding: 12px 12px 8px } #q { height: 34px; padding: 0 11px; border-radius: 7px; background: var(--bg); border: 1px solid var(--line) } #hits { left: 12px; right: auto; top: 50px }
+#tree { flex: 1; overflow: auto; padding: 0 8px 12px; scrollbar-width: thin; scrollbar-color: #45454c transparent } #tree h3 { font-size: 13px; color: var(--soft); padding: 12px 8px 4px } #tree button { display: flex; align-items: center; gap: 9px; width: 100%; padding: 5px 8px; border-radius: 6px } #tree button:hover { background: var(--hover) } #tree button.on { background: #3e3e45 } #tree .ic { width: 18px; height: 18px; color: var(--f) } #tree span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap } #tree .kid { padding-left: 32px; color: #cfcfd4 }
+#legend { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; padding: 9px 8px; border-top: 1px solid var(--line); max-height: 40%; overflow: auto } #legend button { display: flex; align-items: center; gap: 7px; padding: 5px 7px; border-radius: 6px; font-size: 13px } #legend button:hover { background: var(--hover) } #legend button[aria-pressed=true] { background: var(--f); color: #1a1a1d } #legend .ic { width: 17px; height: 17px; color: var(--f) } #legend [aria-pressed=true] .ic { color: inherit } #legend b { display: none } #legend span { overflow: hidden; text-overflow: ellipsis }
+#detail { background: #232327; border-left: 1px solid var(--line); overflow: auto; padding: 18px; scrollbar-width: thin; scrollbar-color: #45454c transparent } #detail .sym { background: color-mix(in srgb, var(--f) 18%, #28282c); color: var(--f) } #detail pre { margin: 0 -18px; border-radius: 0; border-block: 1px solid var(--line) }
+.sum { display: grid; grid-template-columns: repeat(3, 1fr); margin: 14px 0 6px } .sum b { display: block; font: 600 27px/1.1 var(--din) } .sum span { color: var(--soft); font-size: 13px } #detail > h2 { font: var(--h2) } #detail > h3 { font-size: 14px; font-weight: 600; color: var(--soft); margin: 20px 0 7px } .jot { display: block; width: 100%; padding: 9px 12px; background: var(--note); color: var(--noteink); border-radius: 5px; margin-bottom: 6px; font-size: 14px } .jot:hover { filter: brightness(1.07) } .keys { color: var(--soft); font-size: 14px } .keys p { margin-top: 5px } .keys b { color: var(--ink); font-weight: 600 }
+/* blok: başlıklı düğüm, altında içindeki parçalar */
+.blk { width: 226px; background: var(--card); border: 1px solid var(--line); border-radius: 9px } .blk:hover { border-color: #63636c } .blk.sel { border-color: #fff; box-shadow: 0 0 0 1px #fff } .blk.lift { box-shadow: 0 20px 44px rgb(0 0 0 / .55) }
+.cap { display: flex; align-items: center; gap: 9px; padding: 9px 11px; border-radius: 8px; background: color-mix(in srgb, var(--f) 15%, var(--card)) } .cap .ic { color: var(--f) } .cap b { font: 600 18px/1.2 var(--din); overflow-wrap: anywhere } .rows { padding: 6px 11px 9px; font-size: 15px; color: #cfcfd4 } .rows div { display: flex; align-items: center; gap: 8px; padding: 2.5px 0 } .rows .ic { width: 17px; height: 17px; color: var(--f) } .rows span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap } .rows i { font-style: normal; color: var(--soft) } .rows:not(:empty) { border-top: 0 } .cap:has(+ .rows) { border-radius: 8px 8px 0 0 }
+.head { border-radius: 8px 8px 0 0 } .head ~ .cap { border-radius: 0 } .note { border-radius: 5px; box-shadow: 0 10px 26px rgb(0 0 0 / .4) }
+.pages { position: absolute; right: 12px; bottom: 10px; z-index: 20 }
+@media (max-width: 1080px) { body { grid-template-columns: 200px minmax(0, 1fr) } .bar > b { width: 170px } #detail { position: absolute; right: 0; top: 50px; bottom: 0; width: 320px; z-index: 22; display: none } .picked #detail { display: block } }
+@media (max-width: 760px) { body { grid-template: 50px minmax(0, 1fr) / minmax(0, 1fr) } #left, .bar > b, .bar .opt, .bar .grp { display: none } #detail { left: 0; width: auto; top: auto; height: 50%; border-top: 1px solid var(--line) } .bar { padding: 0 10px } }
+</style>
+</head>
+<body>
+<header class="bar"><b>Code Visualizer</b><nav id="crumbs" aria-label="Neredesin"></nav><button data-do="note">Not ekle</button><button data-do="undo">Geri al</button><button data-do="tidy" class="opt">Düzenle</button><button data-do="plain">Kodu göster</button><div class="grp"><button data-do="out" aria-label="Uzaklaş">−</button><button data-do="fit" id="zoom" title="Ekrana sığdır"></button><button data-do="in" aria-label="Yakınlaş">+</button></div><button class="open" data-do="open">Klasör aç</button></header>
+<aside id="left"><div class="find"><input id="q" type="search" placeholder="Ara" aria-label="Dosya veya fonksiyon ara" autocomplete="off"><div id="hits" hidden></div></div><nav id="tree" aria-label="Dosyalar"></nav><div id="legend" role="group" aria-label="Semboller"></div></aside>
+<section id="stage" aria-label="Tahta">
+  <div id="world"><i id="gx" hidden></i><i id="gy" hidden></i><svg id="wires"></svg><div id="blocks"></div><div id="notes"></div></div>
+  <nav class="ui pages" aria-label="Örnekler"><a href="index.html">Örnekler</a><a href="1.html">1</a><a class="on" href="2.html">2</a><a href="3.html">3</a><a href="4.html">4</a></nav>
+  <div id="tell" hidden></div><div id="busy" hidden><p></p><div><i></i></div></div>
+</section>
+<aside id="detail"></aside>
+<div id="pick" hidden></div><input id="dir" type="file" webkitdirectory multiple hidden>
+<script src="../src/parser.js"></script><script src="../src/link.js"></script><script src="../src/explain.js"></script><script src="../src/flow.js"></script><script src="../src/graph.js"></script><script src="../src/sample.js"></script><script src="symbols.js"></script><script src="route.js"></script>
+<script>
+const row = x => `<div data-fam="${SYM[board.refKind(x)][0]}">${icon(board.refKind(x))}<span>${esc(board.nameOf(x))}</span></div>`;
+const rowsOf = n => { const l = n.ty ? n.ty.fields.map(f => `<div data-fam="data"><span>${esc(f)}</span></div>`) : n.rows.map(row); return l.length ? `<div class="rows">${l.slice(0, 4).join('')}${l.length > 4 ? `<i>ve ${l.length - 4} tane daha</i>` : ''}</div>` : `<div class="rows"><i>${esc(n.sub)}</i></div>`; };
+const DESIGN = {
+  id: 2, r: 8, head: 5,
+  block: n => `<div class="cap">${icon(n.kind)}<b>${esc(n.name)}</b></div>${rowsOf(n)}`,
+  pad: () => ({ l: 32, r: 32, t: 36, b: 52 }),
+  onView(S, api) { // soldaki dosya listesi
+    const v = S.view, m = v.t === 'mod' ? v.m : v.t === 'fn' ? v.f.file.mod : null, dirs = new Map; for (const x of S.P.mods) { if (!dirs.has(x.dir)) dirs.set(x.dir, []); dirs.get(x.dir).push(x); }
+    const line = (x, cls) => `<button data-ref="${x.show ? x.id : 'n' + x.id}" class="${cls}" data-fam="${SYM[api.refKind(x)][0]}">${icon(api.refKind(x))}<span>${esc(api.nameOf(x))}</span></button>`;
+    document.querySelector('#tree').innerHTML = [...dirs].sort((a, b) => a[0] < b[0] ? -1 : 1).map(([d, l]) => `<h3>${esc(d || 'Ana klasör')}</h3>` + l.map(x => line(x, '') + (x === m ? x.show.map(f => line(f, 'kid')).join('') : '')).join('')).join(''); this.onSelect(S);
+  },
+  onSelect(S) { const x = S.sel ? S.sel.m || S.sel.f : S.view.t === 'fn' ? S.view.f : S.view.m, id = x && (x.show ? x.id : 'n' + x.id); for (const b of document.querySelectorAll('#tree button')) b.classList.toggle('on', b.dataset.ref === id); },
+  onNotes(S, api) { if (!S.sel && S.view.t !== 'fn') document.querySelector('#detail').innerHTML = this.empty(S, api); },
+  empty(S, api) { // hiçbir şey seçili değilken sağ taraf
+    const ms = S.view.t === 'map' ? S.P.mods : [S.view.m], sum = f => ms.reduce((s, m) => s + f(m), 0), notes = api.noteList().filter(o => o.t.trim()), heads = S.nodes.filter(n => (S.B.heads[n.key] || '').trim());
+    return `<h2>${esc(S.view.t === 'map' ? S.P.name : S.view.m.name)}</h2><div class="sum"><div><b>${api.num(sum(m => m.files.length))}</b><span>dosya</span></div><div><b>${api.num(sum(m => m.show.length))}</b><span>fonksiyon</span></div><div><b>${api.num(sum(m => m.lines))}</b><span>satır</span></div></div>${notes.length + heads.length ? `<h3>Notların</h3>${heads.map(n => `<button class="jot" data-ref="${n.m ? n.m.id : n.f ? 'n' + n.f.id : ''}">${esc(n.name)}: ${esc(S.B.heads[n.key])}</button>`).join('')}${notes.map(o => `<div class="jot">${esc(o.t)}</div>`).join('')}` : ''}<h3>Kısayollar</h3><div class="keys"><p><b>Sürükle</b> bloğu taşır</p><p><b>Çift tıkla</b> bloğun içine girer</p><p><b>Boş yere çift tıkla</b> not yazar</p><p><b>Ctrl Z</b> geri alır</p><p><b>Esc</b> bir üste çıkar</p></div>`;
+  }
+};
+</script>
+<script src="board.js"></script>
+</body>
+</html>

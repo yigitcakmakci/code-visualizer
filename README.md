@@ -69,4 +69,5 @@ Açtığın fonksiyonlar sayılır, bir dosyadaki fonksiyonların hepsine bakın
 | `src/img/` | Arka plan dokuları: gren, nokta alanı, gravür, duvar kâğıdı, lifli kâğıt, eş yükselti eğrileri, kesme kâğıt |
 | `src/app.js` | Klasör okuma, gezinme, yan panel |
 | `src/sample.js` | Açılıştaki örnek proje |
+| `designs/` | Yeni tasarım için dört çalışan örnek; `designs/index.html` ile aç. Biri seçilince ana sayfa olacak |
 | `test/` | Okuyucu testleri, `test/index.html` dosyasını tarayıcıda aç |

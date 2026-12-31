@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>1 Tahta</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="base.css">
+<style>
+/* 1 Tahta: bembeyaz, kenardan kenara tahta; bütün araçlar üstünde yüzer */
+:root { color-scheme: light; --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; --h2: 650 19px/1.25 "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --bg: #fff; --ink: #18181b; --soft: #66666e; --card: #fff; --line: #e3e3e7; --hover: #f1f1f3; --chip: #f4f4f6; --hover2: #e8e8ec; --wire: #b9b9c2; --go: #2457f5; --come: #c2410c; --btn: #18181b; --btnink: #fff; --note: #ffec99; --noteink: #3b3205;
+  --f-flow: #18181b; --f-out: #2457f5; --f-data: #0b7a75; --f-work: #c2410c; --f-guard: #a21a5b; --pop: 0 12px 40px rgb(20 20 40 / .16); --sh: 0 1px 2px rgb(20 20 40 / .05);
+  --code: #f7f7f9; --ln: #676770; --sel: #dfe7ff; --ck: #2457f5; --cs: #0b7a75; --cm: #c2410c; --br: 13px; --verb: #2457f5; --ask: #ffe3cf; --askink: #5e2106; --endbg: #18181b; --endink: #fff; --bad: #ffdce1; --badink: #7d1023; --badline: #c22a42; --yes: #0b7a4b; --frame: #c9d5fb; --framebg: rgb(36 87 245 / .035); --fwire: #a3a3ad }
+#stage { background: radial-gradient(circle at 1px 1px, #dcdce1 1px, transparent 1.2px) var(--x) var(--y) / calc(30px * var(--z)) calc(30px * var(--z)) #fff }
+.ui { position: absolute; z-index: 20 } .pill { background: #fff; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 4px 18px rgb(20 20 40 / .07) }
+.top { left: 18px; top: 18px; display: flex; align-items: center; gap: 12px; height: 46px; padding: 0 18px; max-width: calc(100% - 420px) } .top b { font-weight: 650; white-space: nowrap } .top b + i { width: 1px; height: 20px; background: var(--line); flex: none }
+.right { right: 18px; top: 18px; display: flex; gap: 10px } .right .find { width: 220px } #q { height: 46px; padding: 0 16px; background: #fff; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 4px 18px rgb(20 20 40 / .07) } .open { height: 46px; padding: 0 18px; border-radius: 14px; background: var(--ink); color: #fff; font-weight: 600; white-space: nowrap } .open:hover { background: #33333a }
+#legend { left: 18px; top: 50%; translate: 0 -50%; padding: 7px; display: grid; gap: 2px; max-height: calc(100% - 200px); overflow: auto; scrollbar-width: none } #legend button { display: flex; align-items: center; gap: 9px; padding: 6px 10px 6px 7px; border-radius: 9px } #legend button:hover { background: var(--hover) } #legend button[aria-pressed=true] { background: var(--f); color: #fff } #legend .ic { width: 21px; height: 21px; color: var(--f) } #legend [aria-pressed=true] .ic { color: #fff } #legend b { margin-left: auto; padding-left: 8px; font-weight: 500; color: var(--soft) } #legend [aria-pressed=true] b { color: #fff }
+.bar { left: 50%; bottom: 18px; translate: -50% 0; display: flex; align-items: center; gap: 2px; padding: 5px } .bar button { height: 38px; min-width: 38px; padding: 0 13px; border-radius: 10px; text-align: center; white-space: nowrap } .bar button:hover:not(:disabled) { background: var(--hover) } .bar .add { background: var(--note); font-weight: 600 } .bar .add:hover { background: #ffe066 !important } .bar i { width: 1px; height: 22px; background: var(--line); margin: 0 5px } #zoom { min-width: 60px !important; padding: 0 !important }
+.pages { right: 18px; bottom: 26px }
+/* blok: renkli sembol karesi, ad, ne olduğu */
+.blk { width: 244px; background: #fff; border: 1px solid var(--line); border-radius: 15px; box-shadow: 0 1px 2px rgb(20 20 40 / .05), 0 5px 16px rgb(20 20 40 / .045) } .blk:hover { border-color: #c4c4cd } .blk.lift { box-shadow: 0 18px 44px rgb(20 20 40 / .2) } .blk.sel { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink), 0 8px 26px rgb(20 20 40 / .1) }
+.in { display: flex; gap: 12px; padding: 12px 13px; align-items: flex-start } .tile { width: 44px; height: 44px; flex: none; display: grid; place-content: center; border-radius: 11px; background: var(--f); color: #fff } .in b { display: block; font-weight: 650; font-size: 16px; line-height: 1.3; overflow-wrap: anywhere } .in div span { color: var(--soft); font-size: 14px } .in p { margin-top: 5px; font-size: 14px; line-height: 1.4; color: #45454d; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
+.head { border-radius: 14px 14px 0 0 } .note { border-radius: 3px; box-shadow: 0 6px 18px rgb(80 65 0 / .16) } .note.lift { box-shadow: 0 18px 34px rgb(80 65 0 / .26) }
+#detail { right: 18px; top: 80px; width: 344px; max-height: calc(100% - 160px); overflow: auto; padding: 18px; border-radius: 18px; box-shadow: var(--pop); scrollbar-width: thin } #detail pre { margin: 0 -18px; border-radius: 0 }
+@media (max-width: 760px) { .top { max-width: none; right: 18px; height: 42px } .top b, .top b + i { display: none } .right { top: 68px; left: 18px } .right .find { flex: 1 } #q, .open { height: 42px } #legend { top: auto; bottom: 74px; translate: none; right: 18px; display: flex; max-height: none } #legend button { flex: none } #legend span { display: none } .bar { left: 18px; right: 18px; translate: none; justify-content: center } .bar .opt { display: none } .pages { display: none } #detail { left: 10px; right: 10px; width: auto; top: auto; bottom: 10px; max-height: 52% } }
+</style>
+</head>
+<body>
+<section id="stage" aria-label="Tahta">
+  <div id="world"><i id="gx" hidden></i><i id="gy" hidden></i><svg id="wires"></svg><div id="blocks"></div><div id="notes"></div></div>
+  <div class="ui pill top"><b>Code Visualizer</b><i></i><nav id="crumbs" aria-label="Neredesin"></nav></div>
+  <div class="ui right"><div class="find"><input id="q" type="search" placeholder="Ara" aria-label="Dosya veya fonksiyon ara" autocomplete="off"><div id="hits" hidden></div></div><button class="open" data-do="open">Klasör aç</button></div>
+  <div class="ui pill" id="legend" role="group" aria-label="Semboller"></div>
+  <div class="ui pill bar"><button class="add" data-do="note">Not ekle</button><button data-do="undo">Geri al</button><button data-do="tidy" class="opt">Düzenle</button><button data-do="plain">Kodu göster</button><i></i><button data-do="out" aria-label="Uzaklaş">−</button><button data-do="fit" id="zoom" title="Ekrana sığdır"></button><button data-do="in" aria-label="Yakınlaş">+</button></div>
+  <nav class="ui pages" aria-label="Örnekler"><a href="index.html">Örnekler</a><a class="on" href="1.html">1</a><a href="2.html">2</a><a href="3.html">3</a><a href="4.html">4</a></nav>
+  <aside class="ui pill" id="detail" hidden></aside>
+  <div id="tell" hidden></div><div id="busy" hidden><p></p><div><i></i></div></div>
+</section>
+<div id="pick" hidden></div><input id="dir" type="file" webkitdirectory multiple hidden>
+<script src="../src/parser.js"></script><script src="../src/link.js"></script><script src="../src/explain.js"></script><script src="../src/flow.js"></script><script src="../src/graph.js"></script><script src="../src/sample.js"></script><script src="symbols.js"></script><script src="route.js"></script>
+<script>
+const DESIGN = {
+  id: 1, r: 12, head: 5.5,
+  block: n => `<div class="in"><span class="tile">${icon(n.kind)}</span><div><b>${esc(n.name)}</b><span>${SYM[n.kind][1]}, ${esc(n.sub)}</span>${n.what ? `<p>${esc(n.what)}</p>` : ''}</div></div>`,
+  pad: S => innerWidth < 760 ? { l: 18, r: 18, t: 128, b: 130 } : { l: S.view?.t === 'fn' ? 40 : 200, r: S.view?.t === 'fn' ? 390 : 60, t: 100, b: 90 }
+};
+</script>
+<script src="board.js"></script>
+</body>
+</html>
