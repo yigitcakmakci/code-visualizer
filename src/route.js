@@ -2,14 +2,14 @@
    Izgara, blok kenarlarından geçen çizgilerden kurulur; en kısa, en az köşeli ve
    başka oklarla en az çakışan yol seçilir (A*). */
 class Router {
-  constructor(nodes, light) { // nodes: {x,y,w,h, in?:{x,y,w,h}} ; in: okun değeceği iç şekil (blok köşesine göre)
+  constructor(nodes, light) { // nodes: {x,y,w,h}; hex: altıgen adım; noUp, noDown: üstü ya da altı kapalı
     const lanes = light ? [15, 28] : [15, 27, 39], offs = light ? [0, 16, -16] : [0, 15, -15, 30, -30];
     const px = [], py = [], lx = [], ly = []; this.nodes = nodes;
     for (const n of nodes) {
-      const q = n.in || { x: 0, y: 0, w: n.w, h: n.h }, cx = n.x + q.x + q.w / 2, cy = n.y + q.y + q.h / 2, R = q.w / 2, dip = o => n.round ? R - Math.sqrt(Math.max(0, R * R - o * o)) : n.hex ? Math.abs(o) / (q.h / 2) * 20 : 0; n.ports = []; // dip: daire ve altıgen bloklarda ucu kenara kadar uzat
+      const cx = n.x + n.w / 2, cy = n.y + n.h / 2, dip = o => n.hex ? Math.abs(o) / (n.h / 2) * 20 : 0; n.ports = []; // dip: altıgende ucu eğik kenara kadar uzat
       for (const o of offs) {
-        if (Math.abs(o) <= q.h / 2 - 9) { n.ports.push([n.x + n.w, cy + o, 0, n.x + q.x + q.w - dip(o), o], [n.x, cy + o, 2, n.x + q.x + dip(o), o]); py.push(cy + o); }
-        if (Math.abs(o) * 1.5 <= q.w / 2 - 14) { const u = o * 1.5; if (!n.noDown) n.ports.push([cx + u, n.y + n.h, 1, n.y + q.y + q.h - dip(u), u]); if (!n.noUp) n.ports.push([cx + u, n.y, 3, n.y + q.y + dip(u), u]); px.push(cx + u); }
+        if (Math.abs(o) <= n.h / 2 - 9) { n.ports.push([n.x + n.w, cy + o, 0, n.x + n.w - dip(o), o], [n.x, cy + o, 2, n.x + dip(o), o]); py.push(cy + o); }
+        if (Math.abs(o) * 1.5 <= n.w / 2 - 14) { const u = o * 1.5; if (!n.noDown) n.ports.push([cx + u, n.y + n.h, 1, n.y + n.h, u]); if (!n.noUp) n.ports.push([cx + u, n.y, 3, n.y, u]); px.push(cx + u); }
       }
       if (!py.length || !px.length) { px.push(cx); py.push(cy); }
       for (const l of lanes) { lx.push(n.x - l, n.x + n.w + l); ly.push(n.y - l, n.y + n.h + l); }
@@ -47,7 +47,7 @@ class Router {
     const open = new Map; for (const p of a.ports) { const c = cell(p); if (c < 0) continue; const s = c * 4 + p[2], w = used(a, p) + Math.abs(p[4]) * .35; if (stamp[s] === run && g[s] <= w) continue; stamp[s] = run; g[s] = w; from[s] = -1; open.set(s, p); push(w + est(c), s); }
     let end = null, endV = Infinity, endP = null, n = 0;
     while (heap.length) {
-      const [f, s] = pop(); if (f >= endV) break; if (shut[s] === run) continue; shut[s] = run; if (++n > 60000) break;
+      const [f, s] = pop(); if (f >= endV) break; if (shut[s] === run) continue; shut[s] = run; if (++n > 240000) break;
       const c = s >> 2, d = s & 3, i = c % W, j = c / W | 0, G = g[s];
       const go = goals.get(c); if (go) for (const [p, w] of go) { const need = (p[2] + 2) & 3, v = G + w + (d === need ? 0 : ((d + 2) & 3) === need ? 400 : BEND); if (v < endV) { endV = v; end = s; endP = p; } }
       for (let k = 0; k < 4; k++) {
@@ -66,7 +66,7 @@ class Router {
 
 /* uçtaki birkaç piksellik basamakları düzelt: ok ucu bloğun kenarında azıcık kayar, çizgi dümdüz iner */
 function straighten(e, edges) {
-  let p = e.pts; const ok = (n, q, o) => { const b = n.in || { x: 0, y: 0, w: n.w, h: n.h }, lo = o ? n.y + b.y : n.x + b.x, len = o ? b.h : b.w; return q[o] > lo + 9 && q[o] < lo + len - 9 && !edges.some(x => x !== e && x.pts && (x.a === n && Math.abs(x.pts[0][o] - q[o]) < 9 && x.a !== e.a || x.b === n && Math.abs(x.pts[x.pts.length - 1][o] - q[o]) < 9)); };
+  let p = e.pts; const ok = (n, q, o) => { const lo = o ? n.y : n.x, len = o ? n.h : n.w; return q[o] > lo + 9 && q[o] < lo + len - 9 && !edges.some(x => x !== e && x.pts && (x.a === n && Math.abs(x.pts[0][o] - q[o]) < 9 && x.a !== e.a || x.b === n && Math.abs(x.pts[x.pts.length - 1][o] - q[o]) < 9)); };
   for (let k = 1; k + 2 < p.length + 0; k++) {
     const [a, b, c, d] = [p[k - 1], p[k], p[k + 1], p[k + 2]], o = Math.abs(b[0] - c[0]) < .6 ? 1 : 0; if (Math.abs(b[o] - c[o]) > 9 || Math.abs(a[o] - b[o]) > .6 || Math.abs(c[o] - d[o]) > .6) continue;
     const to = (q, v) => { const r = [...q]; r[o] = v; return r; }; if (k + 2 === p.length - 1 && ok(e.b, to(d, b[o]), o)) { p = [...p.slice(0, k), to(d, b[o])]; break; } if (k === 1 && ok(e.a, to(a, c[o]), o)) { p = [to(a, c[o]), ...p.slice(k + 2)]; k = 0; }
@@ -75,7 +75,7 @@ function straighten(e, edges) {
 
 /* çok kalabalık ekranlarda yol aramadan çizilen basit köşeli ok */
 function elbow(a, b) {
-  const box = n => { const q = n.in || { x: 0, y: 0, w: n.w, h: n.h }; return { l: n.x + q.x, r: n.x + q.x + q.w, t: n.y + q.y, b: n.y + q.y + q.h, x: n.x + q.x + q.w / 2, y: n.y + q.y + q.h / 2 }; }, A = box(a), B = box(b);
+  const box = n => ({ l: n.x, r: n.x + n.w, t: n.y, b: n.y + n.h, x: n.x + n.w / 2, y: n.y + n.h / 2 }), A = box(a), B = box(b);
   if (B.l > A.r + 24 || B.r < A.l - 24) { const right = B.l > A.r, s = right ? A.r : A.l, e = right ? B.l : B.r, m = (s + e) / 2; return [[s, A.y], [m, A.y], [m, B.y], [e, B.y]]; }
   const down = B.y > A.y, s = down ? A.b : A.t, e = down ? B.t : B.b, m = (s + e) / 2; return [[A.x, s], [A.x, m], [B.x, m], [B.x, e]];
 }

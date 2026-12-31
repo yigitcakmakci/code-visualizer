@@ -89,17 +89,16 @@ function layoutGraph(nodes, edges, viewW, down) { // nodes:[{w,h,key}] edges:[{a
   return { w, h, gridY, nets: [...nets.values()] };
 }
 
-/* hat biçimi: r köşe yarıçapı; cut verilirse köşe metrodaki gibi 45 derece kesilir */
-function roundPath(p, r = 10, cut = false) {
+/* hat biçimi: r köşe yarıçapı */
+function roundPath(p, r = 10) {
   p = p.filter((q, i) => !i || Math.hypot(q[0] - p[i - 1][0], q[1] - p[i - 1][1]) > .5); if (p.length < 2) return '';
   const f = v => Math.round(v * 10) / 10; let d = `M${f(p[0][0])} ${f(p[0][1])}`;
   for (let i = 1; i < p.length - 1; i++) {
     const [a, b, c] = [p[i - 1], p[i], p[i + 1]], l1 = Math.hypot(b[0] - a[0], b[1] - a[1]), l2 = Math.hypot(c[0] - b[0], c[1] - b[1]), k = Math.min(r, l1 / 2, l2 / 2), q1 = `${f(b[0] + (a[0] - b[0]) / l1 * k)} ${f(b[1] + (a[1] - b[1]) / l1 * k)}`, q2 = `${f(b[0] + (c[0] - b[0]) / l2 * k)} ${f(b[1] + (c[1] - b[1]) / l2 * k)}`;
-    d += cut ? `L${q1}L${q2}` : `L${q1}Q${f(b[0])} ${f(b[1])} ${q2}`;
+    d += `L${q1}Q${f(b[0])} ${f(b[1])} ${q2}`;
   }
   const z = p[p.length - 1]; return d + `L${f(z[0])} ${f(z[1])}`;
 }
 function arrowHead(p, s = 7) { const b = p[p.length - 1]; let i = p.length - 2; while (i > 0 && Math.hypot(b[0] - p[i][0], b[1] - p[i][1]) < 1) i--; const a = p[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u = (b[0] - a[0]) / l, v = (b[1] - a[1]) / l; return `M${b[0]} ${b[1]}L${b[0] - u * s * 1.5 - v * s} ${b[1] - v * s * 1.5 + u * s}L${b[0] - u * s * 1.5 + v * s} ${b[1] - v * s * 1.5 - u * s}Z`; }
 /* hattın ucunu ok başının altında kalacak kadar kısalt */
 function trimEnd(p, k) { const b = p[p.length - 1], a = p[p.length - 2], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, t = Math.min(k, l * .6) / l; return [...p.slice(0, -1), [b[0] + (a[0] - b[0]) * t, b[1] + (a[1] - b[1]) * t]]; }
-const pathLen = p => p.reduce((s, q, i) => i ? s + Math.hypot(q[0] - p[i - 1][0], q[1] - p[i - 1][1]) : 0, 0);

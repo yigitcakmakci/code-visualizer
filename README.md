@@ -1,11 +1,11 @@
 # Code Visualizer
 
-Bir yazılım projesinin klasörünü tıklanabilir bir haritaya çevirir. Amaç, yazı kalabalığına girmeden kodun ne yaptığını görmek.
+Bir yazılım projesinin klasörünü okunabilir bir haritaya çevirir. Amaç, yazı kalabalığına girmeden kodun ne yaptığını görmek.
 
-1. **Harita:** Hangi dosya hangisini kullanıyor? Büyük projelerde önce klasörler görünür.
-2. **Dosyanın içi:** Dosyadaki fonksiyonlar ve birbirlerini nasıl çağırdıkları.
-3. **Akış şeması:** Bir fonksiyon adım adım ne yapıyor, nerede karar veriyor, nerede tekrar ediyor, hata olursa ne oluyor?
-4. **Kod:** Bir kutuya tıklayınca ilgili satırlar yanda işaretlenir.
+1. **Harita:** Dosyalar bloklar halinde, klasörler bölge bölge. Her blokta ne yaptığını anlatan tek cümle var. Büyük projelerde önce klasörler görünür.
+2. **Dosyanın içi:** Dosyadaki fonksiyonlar ve birbirlerini nasıl çağırdıkları. Başka dosyalardan gelenler ve oralara gidenler silik görünür.
+3. **Adımlar:** Bir fonksiyon adım adım ne yapıyor, nerede karar veriyor, nerede tekrar ediyor, hata olursa ne oluyor? Üstte onu çağıranlar, sağda onun çağırdıkları silik durur.
+4. **Kod:** Bir adıma tıklayınca ilgili satırlar sağda işaretlenir.
 
 Okuduğu diller: JavaScript, TypeScript, C#, Java, C ve C++ (`.vue` ve `.svelte` dosyalarının script bölümü dahil).
 
@@ -15,42 +15,36 @@ Kurulum gerekmez. `index.html` dosyasını Chrome ya da Edge ile aç, sonra **Kl
 
 Kod yalnız tarayıcının içinde okunur, hiçbir yere gönderilmez.
 
-## Okları okumak
+Nereden başlayacağını bilmiyorsan **Buradan başla** düğmesine bas: önemli blokları çalışma sırasıyla tek tek gezdirir. Klavyede sağ ve sol ok da ilerletir.
 
-Her ok, çıktığı kutunun rengindedir ve o kutunun kullandığı yere gider. Bir kutunun üstüne gelince yalnız onun yolları kalır; altta kimi çağırdığı ve onu kimin çağırdığı yazar.
+## Haritayı okumak
 
-## Görünümler
-
-Sağ alttan seçilir. Hepsi aynı haritayı gösterir, yalnız havası değişir. Oklar durgunken kısık renktedir; bir kutunun üstüne gelince yalnız onun yolları parlar.
-
-Atmosfer:
-
-- **Film:** petrol karanlığı, yukarıdan inen soğuk ışık, tek sinyal rengi.
-- **Kontrol:** haritayla ölçeklenen ızgara, cetveller, her kutuda gelen ve giden ok sayısı.
-- **Lüks:** stüdyo ışığı, saat kadranı gravürü, neredeyse tek renk.
-Samimi:
-
-- **Akşam:** lamba ışığı altında koyu duvar kâğıdı. Bir dosyanın hepsine bakınca kutusundaki lamba yanar.
-- **Kâğıt:** eski atlas; lifli kâğıt, yükselti eğrileri, mürekkep.
-- **Pastel:** üst üste binen kesme kâğıt, kısık tozlu renkler.
-
-Açtığın fonksiyonlar sayılır, bir dosyadaki fonksiyonların hepsine bakınca ekrandan kısa bir ışık geçer. İlerleme, ses ve görünüm seçimi yalnız bu tarayıcıda saklanır.
+- **Boy:** Ana parçalar büyük, küçük yardımcılar küçük ve soluk.
+- **Oklar:** Önce yalnız ana yol görünür. Bir bloğun üstüne gelince onun bütün okları çıkar: mavi gittiği, turuncu geldiği yer. **Tüm oklar** hepsini açar.
+- **Ok yazısı:** Okun ne taşıdığı. Oka tıklayınca hangi işlerin çağrıldığı, ne gidip ne döndüğü sağda yazar.
+- **Semboller:** Bloğun türü (başlangıç, hesap, kayıt, mesaj...). Yanında `?` varsa emin olunmayan bir tahmindir. Yanlışsa bloğu seçip sağdaki sembole tıkla, değiştir.
 
 | Ne yapmak istiyorsun | Nasıl |
 | --- | --- |
-| İçine girmek | Kutuya veya altı çizili ada tıkla |
+| Bloğun ne yaptığını görmek | Tıkla |
+| İçine girmek | Çift tıkla ya da `Enter` |
 | Bir üste çıkmak | `Esc` ya da üstteki yol |
-| Gezinmek | Sürükle ya da fare tekerleği |
+| Bloğu taşımak | Sürükle; bölgeyi adından tutup topluca taşı |
+| Not yazmak | Boş yere çift tıkla, `N` ya da **Not ekle** |
+| Geri almak | `Ctrl` + `Z` |
+| Yerleri baştan dizmek | **Düzenle** |
+| Gezinmek | Boş yeri sürükle ya da fare tekerleği |
 | Yakınlaşmak | `Ctrl` + tekerlek, `+` / `-`, `0` sığdırır |
 | Aramak | `/` |
-| Bakmadığın sıradaki yere gitmek | `N` ya da üstteki keşif çubuğu |
-| Sesi kapatmak | Sol alttaki **Ses açık** düğmesi |
 | Kodu değiştirdikten sonra güncellemek | **Yenile** (Chrome ve Edge) |
-| Sade anlatım yerine gerçek kodu görmek | Akış şemasında **Kod** |
+| Sade anlatım yerine gerçek kodu görmek | Adımlarda **Kodu göster** |
+
+Taşıdığın yerler, notların ve değiştirdiğin semboller yalnız bu tarayıcıda, proje adına göre saklanır.
 
 ## Bilmen gerekenler
 
 - Okuyucu bir derleyici değildir. Hangi fonksiyonun çağrıldığını addan, içe aktarmalardan ve türlerden çıkarır. Emin olamadığı bağlantıyı çizmez, bu yüzden bazı oklar eksik olabilir.
+- Blok cümlesi önce koddaki açıklamadan alınır. Açıklama yoksa kodun yapısından çıkarılır ve sağda bu yazar. Okların üstündeki sözcükler girdi adlarından çevrilir, bazen kaba kalabilir.
 - `node_modules`, `bin`, `obj`, `build`, `dist`, `Library` gibi üretilmiş klasörler, sıkıştırılmış dosyalar ve 700 KB'tan büyük dosyalar atlanır.
 - C ve C++'ta `#if / #else` bloklarının yalnız ilk dalı gösterilir.
 
@@ -58,16 +52,17 @@ Açtığın fonksiyonlar sayılır, bir dosyadaki fonksiyonların hepsine bakın
 
 | Dosya | İşi |
 | --- | --- |
+| `index.html` | Sayfanın iskeleti |
 | `src/parser.js` | Kaynağı fonksiyonlara ve adımlara ayırır |
 | `src/link.js` | Çağrıları ve dosya bağlarını bulur |
 | `src/explain.js` | Kod satırlarını sade etiketlere çevirir |
-| `src/flow.js` | Akış şemasını kurar ve yerleştirir |
-| `src/graph.js` | Haritayı ve okları yerleştirir |
-| `src/look.js` | Görünüm listesi, sesler, ışık geçişi ve keşif ilerlemesi |
-| `src/style.css` | Bütün görünümlerin ortak yapısı |
-| `src/themes.css` | Altı görünümün renkleri, ışığı ve biçimleri |
-| `src/img/` | Arka plan dokuları: gren, nokta alanı, gravür, duvar kâğıdı, lifli kâğıt, eş yükselti eğrileri, kesme kâğıt |
-| `src/app.js` | Klasör okuma, gezinme, yan panel |
+| `src/symbols.js` | Bloğun ne iş yaptığını tahmin eder ve sembolünü seçer |
+| `src/story.js` | Okuma sırası, önem, tek cümleler, ana yol, bölgeler ve silik komşular |
+| `src/graph.js` | Blokları katmanlara dizer, ok biçimlerini çizer |
+| `src/route.js` | Okları blokların çevresinden dolaştırır |
+| `src/flow.js` | Adım şemasını kurar ve yerleştirir |
+| `src/board.js` | Klasör okuma, gezinme, taşıma, notlar, ayrıntılar |
+| `src/page.js` | Bloğun görünüşü, dosya listesi, özet bölmesi |
+| `src/style.css` | Bütün görünüm |
 | `src/sample.js` | Açılıştaki örnek proje |
-| `designs/` | Yeni tasarım için dört çalışan örnek; `designs/index.html` ile aç. `2.html` (Stüdyo) en ilerisi: okuma turu, tek cümlelik bloklar, klasör bölgeleri, okların ne taşıdığı ve başka dosyalardaki komşular. Biri seçilince ana sayfa olacak |
 | `test/` | Okuyucu testleri, `test/index.html` dosyasını tarayıcıda aç |

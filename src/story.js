@@ -1,18 +1,18 @@
 /* Projenin hikâyesi: nereden başlanır, hangi parça ne kadar önemli, ne iş yapar, okla ne taşınır.
-   Tahta (board.js) yalnız DESIGN.story açıkken buraya sorar. */
+   Tahta (board.js) her görünümü çizerken buraya sorar. */
 const Story = (() => {
   const isTest = m => symOfMod(m).kind === 'test', low = s => s.toLocaleLowerCase('tr'), up1 = s => s.charAt(0).toLocaleUpperCase('tr') + s.slice(1);
 
   /* ---------- çalışma sırası: giriş dosyasından başlayıp çağrıları kodda geçtiği sırayla izle ---------- */
   function walk(P) {
-    if (P.walk) return P.walk; const F = new Map, M = new Map, R = new Map; let root = 0;
+    if (P.walk) return P.walk; const F = new Map, M = new Map, R = new Map, H = new Map; let root = 0;
     const run = f0 => { const st = [f0]; while (st.length) { const f = st.pop(); if (F.has(f)) continue; F.set(f, F.size); const m = f.file.mod; if (!M.has(m)) { M.set(m, M.size); R.set(m, root); } const next = [...f.out.keys()]; for (let i = next.length - 1; i >= 0; i--) if (!F.has(next[i])) st.push(next[i]); } };
     const reach = m => { const s = new Set([m]), q = [m]; while (q.length) for (const t of q.pop().out.keys()) if (!s.has(t)) { s.add(t); q.push(t); } return s.size; };
     const heads = P.mods.filter(m => m.main || !m.in.size).sort((a, b) => b.out.size - a.out.size).slice(0, 200), far = new Map(heads.map(m => [m, reach(m)]));
     const rank = m => (isTest(m) ? -5000 : 0) + (m.main ? 1000 : 0) + (m.in.size ? 0 : 100) + (far.get(m) || 0) + m.out.size / 50;
     const open = m => { const q = [m]; while (q.length) { const x = q.shift(); if (x.main) run(x.main); for (const f of x.show) run(f); if (!M.has(x)) { M.set(x, M.size); R.set(x, root); } for (const t of x.out.keys()) if (!M.has(t)) q.push(t); } };
-    for (const m of [...P.mods].sort((a, b) => rank(b) - rank(a))) if (!M.has(m)) { open(m); root++; }
-    const O = new Map; for (const [m, i] of M) { const big = m.fns.reduce((a, f) => F.has(f) && f.kind !== 'top' && !f.cb && (!a || size(f) > size(a)) ? f : a, null); O.set(m, F.has(m.main) ? F.get(m.main) : big ? F.get(big) : 1e6 + i); } // dosyanın sırası: en büyük işinin ilk çalıştığı an
+    for (const m of [...P.mods].sort((a, b) => rank(b) - rank(a))) if (!M.has(m)) { H.set(m, F.size); open(m); root++; }
+    const O = new Map; for (const [m, i] of M) { const big = m.fns.reduce((a, f) => F.has(f) && f.kind !== 'top' && !f.cb && (!a || size(f) > size(a)) ? f : a, null); O.set(m, F.has(m.main) ? F.get(m.main) : H.has(m) && m.out.size ? H.get(m) - .5 : big ? F.get(big) : 1e6 + i); } // dosyanın sırası: en büyük işinin ilk çalıştığı an; başlatan dosya önde
     return P.walk = { F, M: O, R };
   }
 
@@ -123,7 +123,7 @@ const Story = (() => {
       for (let way = 0; way < ways; way++) for (const vw of [260, 520, 800, 1100]) {
         const boxes = [...frames.map((z, i) => { const g = inside(z, vw, !!(frames.length <= 4 ? way >> i & 1 : way)); return { g, z, w: g.w + P * 2 + 14, h: g.h + T + P + 14, at: Math.min(...z.nodes.map(n => n.at)), key: z.key }; }), ...core.filter(n => !own.has(n)).map(n => ({ n, w: n.w, h: n.h, at: n.at, key: n.key }))], box = n => boxes.find(b => b.n === n || b.z && b.z === own.get(n)), sum = new Map;
         for (const e of inner) { const a = box(e.a), b = box(e.b); if (a === b) continue; const i = boxes.indexOf(a), j = boxes.indexOf(b), k = i < j ? i + '|' + j : j + '|' + i, w = (e.main ? 3 : 1) * (i < j ? 1 : -1); sum.set(k, (sum.get(k) || 0) + w); } const sup = [...sum].map(([k, w]) => { const [i, j] = k.split('|').map(Number); return w >= 0 ? { a: boxes[i], b: boxes[j] } : { a: boxes[j], b: boxes[i] }; });
-        for (const o of [lay(boxes, sup, aw, false), lay(boxes, sup, aw, true), ...(boxes.length <= 12 ? [columns(boxes, 1), columns(boxes, 2), columns(boxes, 3), ...[1, 1.3, 1.7].map(k => shelves(boxes, k * Math.max(...boxes.map(b => b.w))))] : [])]) { const lead = boxes.reduce((m, b) => b.at < m.at ? b : m), ly = o.sh.get(lead), s = size(o) * (o.stack ? .97 : 1) * (boxes.some(b => o.sh.get(b).y < ly.y - 8 && o.sh.get(b).x < ly.x + lead.w) ? .9 : 1); if (!best || s > best.s * 1.03) best = { s, w: o.w, h: o.h, down: o.down, at: boxes.flatMap(b => { const q = o.sh.get(b); return b.n ? [[b.n, q.x, q.y]] : [...b.g.sh].map(([n, r]) => [n, q.x + P + r.x, q.y + T + r.y]); }) }; }
+        for (const o of [lay(boxes, sup, aw, false), lay(boxes, sup, aw, true), ...(boxes.length <= 12 ? [columns(boxes, 1), columns(boxes, 2), columns(boxes, 3), ...[1, 1.3, 1.7].map(k => shelves(boxes, k * Math.max(...boxes.map(b => b.w))))] : [])]) { const lead = boxes.reduce((m, b) => b.at < m.at ? b : m), ly = o.sh.get(lead), s = size(o) * (o.stack ? .97 : 1) * (boxes.some(b => { const q = o.sh.get(b); return q.y < ly.y - 8 && q.x < ly.x + lead.w || q.x < ly.x - 8 && q.y < ly.y + lead.h; }) ? .85 : 1); if (!best || s > best.s * 1.03) best = { s, w: o.w, h: o.h, down: o.down, at: boxes.flatMap(b => { const q = o.sh.get(b); return b.n ? [[b.n, q.x, q.y]] : [...b.g.sh].map(([n, r]) => [n, q.x + P + r.x, q.y + T + r.y]); }) }; }
       }
       best.at.forEach(([n, x, y]) => { n.x = x; n.y = y; });
     } else { const a = lay(core, links, aw, false), b = lay(core, links, aw, true); best = size(b) > size(a) * 1.12 ? b : a; best.sh.forEach((r, n) => { n.x = r.x; n.y = r.y; }); best.E.forEach(q => q.e.pts = q.pts); }
