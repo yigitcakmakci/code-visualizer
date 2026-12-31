@@ -30,7 +30,7 @@ const Story = (() => {
   const DOES = { start: 'programı başlatan', manage: 'diğer parçaları sıraya koyan', event: 'bir şey olunca çalışan', time: 'zamanla ilgilenen', screen: 'ekranda gösteren', message: 'mesaj ya da çıktı gönderen', net: 'internetle konuşan', store: 'bilgiyi saklayan ya da okuyan', data: 'bilginin biçimini tutan', list: 'listelerle çalışan', find: 'aranan şeyi bulan', config: 'ayarları tutan', calc: 'hesap yapan', build: 'yeni şeyler oluşturan', turn: 'bir biçimi başkasına çeviren', money: 'ödemeyle ilgilenen', tool: 'yardımcı', check: 'uygunluk denetleyen', user: 'kullanıcıyla ilgilenen', test: 'kodu deneyen' };
   const first = s => { const m = /^([^]{14,}?[^.\s]{3}[.!?])(?=\s|$)/.exec(s); return (m ? m[1] : s).replace(/[.;,:]$/, '').trim(); };
   function brief(s, max) { // uzun cümleyi yarım bırakmadan, anlamlı bir yerden kes
-    if (s.length <= max) return s; const at = Math.max(...[...s.slice(0, max + 1).matchAll(/[,;:(]|\.\s| (?:ve|and) /g)].map(m => m.index)); return at > max * .42 ? s.slice(0, at).trim() : cut(s, Math.max(12, s.slice(0, max).lastIndexOf(' ') + 1));
+    if (s.length <= max) return s; const at = Math.max(...[...s.slice(0, max + 1).matchAll(/[,;:(]|\.\s| (?:ve|and) /g)].map(m => m.index)); return at > max * .42 ? s.slice(0, at).trim().replace(/[.;]\s+\S+$/, '') : cut(s, Math.max(12, s.slice(0, max).lastIndexOf(' ') + 1));
   }
   const listed = (l, n = 3) => l.slice(0, n).join(', ') + (l.length > n ? ` ve ${l.length - n} tane daha` : '');
   const say = (text, guess) => ({ text, guess: !!guess });
