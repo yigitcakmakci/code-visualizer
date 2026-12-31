@@ -30,7 +30,7 @@ const Story = (() => {
   const DOES = { start: 'programı başlatan', manage: 'diğer parçaları sıraya koyan', event: 'bir şey olunca çalışan', time: 'zamanla ilgilenen', screen: 'ekranda gösteren', message: 'mesaj ya da çıktı gönderen', net: 'internetle konuşan', store: 'bilgiyi saklayan ya da okuyan', data: 'bilginin biçimini tutan', list: 'listelerle çalışan', find: 'aranan şeyi bulan', config: 'ayarları tutan', calc: 'hesap yapan', build: 'yeni şeyler oluşturan', turn: 'bir biçimi başkasına çeviren', money: 'ödemeyle ilgilenen', tool: 'yardımcı', check: 'uygunluk denetleyen', user: 'kullanıcıyla ilgilenen', test: 'kodu deneyen' };
   const first = s => { const m = /^([^]{14,}?[^.\s]{3}[.!?])(?=\s|$)/.exec(s); return (m ? m[1] : s).replace(/[.;,:]$/, '').trim(); };
   function brief(s, max) { // uzun cümleyi yarım bırakmadan, anlamlı bir yerden kes
-    if (s.length <= max) return s; const at = Math.max(...[...s.slice(0, max + 1).matchAll(/[,;:(]|\.\s| (?:ve|and) /g)].map(m => m.index)); return at > max * .42 ? s.slice(0, at).trim().replace(/[.;]\s+\S+$/, '') : cut(s, Math.max(12, s.slice(0, max).lastIndexOf(' ') + 1));
+    if (s.length <= max) return s; const at = Math.max(...[...s.slice(0, max + 1).matchAll(/[,;:(]|\.\s| (?:ve|and) /g)].map(m => m.index)); return at > max * .42 ? s.slice(0, at).trim().replace(/[.;]\s+(\S+|Öne çıkan)$/, '') : cut(s, Math.max(12, s.slice(0, max).lastIndexOf(' ') + 1));
   }
   const listed = (l, n = 3) => l.slice(0, n).join(', ') + (l.length > n ? ` ve ${l.length - n} tane daha` : '');
   const say = (text, guess) => ({ text, guess: !!guess });
@@ -58,7 +58,7 @@ const Story = (() => {
     return [...c].sort((a, b) => weighFn(b[0]) - weighFn(a[0])).map(([f, n]) => ({ f, n, gets: goods(f.params), back: tally(f.body).rets > 0 || f.kind === 'get' || f.kind === 'prop' }));
   }
   function cargo(e) { // okun üstündeki kısa söz
-    const l = trade(e), t = l.slice(0, 2).find(x => x.gets.length) || l[0]; if (!t) return e.names?.size ? cut([...e.names].slice(0, 2).join(', '), 34) + ' bilgisi' : 'dosyayı kullanır'; return t.gets.length ? cut(t.gets.slice(0, 2).join(', '), 38) : t.back ? cut(t.f.name, 26) + ' sonucu' : cut(t.f.name, 26) + ' işi';
+    const all = trade(e), l = all.filter(x => x.f.kind !== 'top'), t = l.slice(0, 2).find(x => x.gets.length) || l[0]; if (!t) return all.length ? 'dosyayı yükler' : e.names?.size ? cut([...e.names].slice(0, 2).join(', '), 34) + ' bilgisi' : 'dosyayı kullanır'; return t.gets.length ? cut(t.gets.slice(0, 2).join(', '), 38) : t.back ? cut(t.f.name, 26) + ' sonucu' : cut(t.f.name, 26) + ' işi';
   }
 
   /* ---------- dosya içindeyken dışarıyla bağ: silik bloklar ---------- */
@@ -94,10 +94,8 @@ const Story = (() => {
     levels(nodes); for (const n of nodes) if (n.ty) n.level = 1;
     // ana yol: her parçaya en güçlü tek gelen ok; gerisi üstüne gelince çıkar
     const few = edges.length <= 6, by = new Map; for (const e of edges) { e.main = few; const p = e.names.size + (e.a.at < e.b.at ? 3 : 0) + e.a.level * .6, o = by.get(e.b); e.pull = p; if (!o || p > o.pull) by.set(e.b, e); } if (!few) for (const [b, e] of by) if (b.level > 1 || !edges.some(x => x.main && (x.a === b || x.b === b))) e.main = !(e.a.minor && b.level < 3);
-    // okuma turu
-    let can = nodes.filter(n => !n.ty && !n.minor && !(n.f && n.f.kind === 'top' && n.f.file.mod.main !== n.f)).sort((a, b) => b.weigh - a.weigh), head = [...can].sort((a, b) => a.root - b.root || a.at - b.at)[0]; const same = can.filter(n => n.root === head.root); if (same.length > 2) can = same; if (v.t === 'mod') { const l = can.filter(n => size(n.f) >= 40); can = [...l, ...can.filter(n => !l.includes(n)).slice(0, Math.max(0, 3 - l.length))]; head = [...can].sort((a, b) => a.at - b.at)[0]; } const k = Math.min(7, Math.max(3, Math.ceil(can.length * .8))), stops = can.length < 3 ? [] : [head, ...can.filter(n => n !== head).slice(0, k - 1)].sort((a, b) => a.at - b.at); stops.forEach((n, i) => n.step = i + 1);
     let zones = []; if (v.t === 'mod') { const o = outside(v.m, nodes, api, S); if (S.from?.mod === v.m) nodes.forEach(n => n.came = S.from.fns.has(n.f)); o.ghosts.forEach(g => { g.level = 1; g.kind ||= api.kindOf(g); g.sure = true; }); nodes.push(...o.ghosts); edges.push(...o.edges); for (const [s, t] of [['in', 'Buraya gelenler'], ['out', 'Buradan gidenler']]) { const l = o.ghosts.filter(g => g.ghost === s); if (l.length) zones.push({ key: s, name: t, nodes: l, plain: true }); } }
-    else zones = regions(v, nodes); return { stops, zones };
+    else zones = regions(v, nodes); return { zones };
   }
   function regions(v, nodes) { // tahtada klasör bölgeleri
     const ms = nodes.filter(n => n.m); if (ms.length < 3) return []; const seg = d => d ? d.split('/') : [], all = ms.map(n => seg(n.m.dir)); let c = 0; while (all.every(s => s.length > c && s[c] === all[0][c])) c++;
@@ -130,15 +128,43 @@ const Story = (() => {
       }
       best.at.forEach(([n, x, y]) => { n.x = x; n.y = y; });
     } else { const a = lay(core, links, aw, false), b = lay(core, links, aw, true); best = size(b) > size(a) * 1.12 ? b : a; best.sh.forEach((r, n) => { n.x = r.x; n.y = r.y; }); best.E.forEach(q => q.e.pts = q.pts); }
-    if (gs.length) beside(gs, edges, best, aw, ah); return { w: best.w, h: best.h };
+    if (gs.length) beside(gs, edges, best, aw, ah); return { w: best.w, h: best.h, down: !!best.down };
   }
-  function beside(gs, edges, g, aw, ah) { // silik bloklar: gelenler önce, gidenler sonra
-    const down = g.down, p = down ? 'x' : 'y', q = down ? 'y' : 'x', len = down ? 'w' : 'h', thick = down ? 'h' : 'w', L = Math.max(down ? g.w : g.h, (down ? aw : ah) * .85);
+  function beside(gs, edges, g, aw, ah) { // silik bloklar: gelenler önce, gidenler sonra; g: ana blokların çerçevesi
+    const down = g.down, from = (down ? g.y : g.x) || 0, p = down ? 'x' : 'y', q = down ? 'y' : 'x', len = down ? 'w' : 'h', thick = down ? 'h' : 'w', L = Math.max(down ? g.w : g.h, (down ? aw : ah) * .85);
     for (const s of ['in', 'out']) {
       const l = gs.filter(n => n.ghost === s); if (!l.length) continue; const t = Math.max(...l.map(n => n[thick])); for (const n of l) { const near = edges.filter(e => e.a === n || e.b === n).map(e => e.a === n ? e.b : e.a), c = near.filter(o => edges.some(e => e.main && (e.a === n && e.b === o || e.b === n && e.a === o))); n.aim = (c.length ? c : near).reduce((m, o) => m + o[p] + o[len] / 2, 0) / ((c.length ? c : near).length || 1); }
       l.sort((a, b) => a.aim - b.aim); const k = Math.max(1, Math.ceil(l.reduce((m, n) => m + n[len] + 22, 0) / L)), gap = k > 1 ? 34 : 18;
-      for (let i = 0; i < k; i++) { const row = l.filter((_, j) => j % k === i); let y = -1e9; const got = row.map(n => { const v = Math.max(n.aim - n[len] / 2, y); y = v + n[len] + gap; return v; }), d = got.reduce((m, v, j) => m + v - (row[j].aim - row[j][len] / 2), 0) / row.length; row.forEach((n, j) => { n[p] = got[j] - d; n[q] = s === 'in' ? -(88 + t + i * (t + 34)) + (t - n[thick]) : (down ? g.h : g.w) + 88 + i * (t + 34); }); }
+      for (let i = 0; i < k; i++) { const row = l.filter((_, j) => j % k === i); let y = -1e9; const got = row.map(n => { const v = Math.max(n.aim - n[len] / 2, y); y = v + n[len] + gap; return v; }), d = got.reduce((m, v, j) => m + v - (row[j].aim - row[j][len] / 2), 0) / row.length; row.forEach((n, j) => { n[p] = got[j] - d; n[q] = from + (s === 'in' ? -(88 + t + i * (t + 34)) + (t - n[thick]) : (down ? g.h : g.w) + 88 + i * (t + 34)); }); }
     }
   }
-  return { brief, walk, enrich, place, cargo, trade, goods, sayMod, sayFn, host, weighFn };
+
+  /* ---------- elle taşınan yerleri geri getirme ---------- */
+  const meet = (a, b, g = 0) => a.x < b.x + b.w + g && a.x + a.w > b.x - g && a.y < b.y + b.h + g && a.y + a.h > b.y - g, self = n => n;
+  function around(list) { const x = Math.min(...list.map(n => n.x)), y = Math.min(...list.map(n => n.y)); return { x, y, w: Math.max(...list.map(n => n.x + n.w)) - x, h: Math.max(...list.map(n => n.y + n.h)) - y }; }
+  function frame(z, rect = self, floor = Infinity) { // bölgenin çerçevesi; low: oklar üstten iniyorsa adı altta durur
+    const l = z.nodes.map(rect).filter(Boolean); if (!l.length) return null; const b = around(l), low = !!z.plain && z.key === 'out' && b.y >= floor, p = z.plain ? 0 : 22, t = low ? 0 : z.plain ? 40 : 54; return { x: b.x - p, y: b.y - t, w: b.w + p * 2, h: b.h + t + (low ? 36 : p), low };
+  }
+  function mess(S, rect = self) { // üst üste binen bloklar, kesişen bölgeler, yabancı bölgede duran bloklar
+    let k = 0; const l = S.nodes.map(n => [n, rect(n)]).filter(x => x[1]), bs = S.zones.map(z => [new Set(z.nodes), frame(z, rect)]).filter(x => x[1]); l.forEach(([, a], i) => { for (let j = i + 1; j < l.length; j++) if (meet(a, l[j][1])) k++; }); bs.forEach(([own, b], i) => { for (let j = i + 1; j < bs.length; j++) if (meet(b, bs[j][1])) k++; for (const [n, r] of l) if (!own.has(n) && meet(b, r)) k++; }); return k;
+  }
+  function dodge(n, rest, fine) { // yeri doluysa en yakın boş yere geçer; fine: yerin uyması gereken ek koşul
+    const gap = 14, clash = (x, y) => rest.some(q => meet({ x, y, w: n.w, h: n.h }, q, gap)) || !!fine && !fine(x, y); if (!clash(n.x, n.y)) return false; let b = null; const xs = [n.x], ys = [n.y]; for (const q of rest) { xs.push(q.x + q.w + gap, q.x - gap - n.w); ys.push(q.y + q.h + gap, q.y - gap - n.h); }
+    for (const x of xs) for (const y of ys) { const d = Math.hypot(x - n.x, y - n.y); if ((!b || d < b[2]) && !clash(x, y)) b = [x, y, d]; } if (b) { n.x = Math.round(b[0]); n.y = Math.round(b[1]); } return !!b;
+  }
+  function slide(z, S, on = S.nodes) { // bölge, blokları ve öteki bölgeleri çiğnemeyecek en yakın yere topluca kayar
+    const own = new Set(z.nodes), b = frame(z), p = [b.x, b.y]; if (!dodge(b, [...on.filter(n => !own.has(n)), ...S.zones.filter(q => q !== z && !q.plain).map(q => frame(q, n => on.includes(n) && n)).filter(Boolean)])) return false; for (const n of z.nodes) { n.x += b.x - p[0]; n.y += b.y - p[1]; } return true;
+  }
+  function recall(S, at, aw, ah) { // at: {anahtar: [x, y, en, boy]}. Bloklar otomatik düzende durur; kayıt uymuyorsa öyle kalır ve false döner
+    const { nodes, zones, edges } = S, core = nodes.filter(n => !n.ghost), gs = nodes.filter(n => n.ghost), knows = n => at[n.key], kept = core.filter(knows), here = new Set(core.map(n => n.key)), lost = Object.keys(at).filter(k => !/^g(in|out):/.test(k) && !here.has(k)).length, fresh = core.length - kept.length;
+    if (!kept.length || fresh > Math.max(1, core.length / 4) || lost > kept.length) return false; // proje çok değişmiş
+    const auto = new Map(nodes.map(n => [n, [n.x, n.y]])), was = new Map(nodes.filter(knows).map(n => { const [x, y, w, h] = at[n.key]; return [n, { x, y, w: w || n.w, h: h || n.h }]; })), least = Math.max(mess(S), nodes.every(n => !knows(n) || at[n.key].length > 2) ? mess(S, n => was.get(n)) : 0); // elle karıştırılmış düzene dokunulmaz, bundan fazlası bozulmadır
+    const frames = zones.filter(z => !z.plain), home = n => frames.find(z => z.nodes.includes(n)), pin = n => [n.x, n.y] = at[n.key], on = [], by = (n, l) => { const [x, y] = auto.get(n), far = m => Math.hypot(auto.get(m)[0] - x, auto.get(m)[1] - y), m = l.reduce((a, b) => far(b) < far(a) ? b : a); return [m.x - auto.get(m)[0], m.y - auto.get(m)[1]]; };
+    kept.forEach(pin); for (const n of [...kept].sort((a, b) => a.y - b.y || a.x - b.x)) { if (on.some(q => meet(n, q))) dodge(n, kept.filter(q => q !== n)); on.push(n); } // büyüyen blok komşusunu örtmesin
+    for (const n of core) if (!knows(n) && !on.includes(n)) { const z = home(n), mates = z ? z.nodes.filter(knows) : kept; if (z && !mates.length) { const [dx, dy] = by(n, kept); for (const q of z.nodes) { q.x += dx; q.y += dy; } slide(z, S, [...on, ...z.nodes]); on.push(...z.nodes); continue; } const [dx, dy] = by(n, mates); n.x += dx; n.y += dy; const far = frames.filter(q => q !== z).map(q => frame(q, m => on.includes(m) && m)).filter(Boolean), rest = [...on, ...far], out = on.filter(m => !z?.nodes.includes(m)), fine = z && ((x, y) => { const b = frame({ nodes: [...z.nodes.filter(m => on.includes(m)), { x, y, w: n.w, h: n.h }] }); return ![...far, ...out].some(q => meet(b, q)); }); if (!dodge(n, rest, fine)) dodge(n, rest); on.push(n); } // önce bölgeyi komşusuna değdirmeyen bir yer
+    if (mess({ nodes: core, zones: frames }) > least) for (const z of [...frames].sort((a, b) => a.nodes.length - b.nodes.length)) slide(z, { nodes: core, zones: frames });
+    for (const all of [false, true]) { gs.filter(knows).forEach(pin); const l = ['in', 'out'].flatMap(s => { const g = gs.filter(n => n.ghost === s); return all || !g.every(knows) ? g : []; }); if (l.length) { beside(l, edges, { ...around(core), down: S.down }, aw, ah); l.forEach(n => { n.x = Math.round(n.x); n.y = Math.round(n.y); }); } if (mess(S) <= least) return true; if (!gs.length) break; }
+    for (const n of nodes) [n.x, n.y] = auto.get(n); return false;
+  }
+  return { first, listed, brief, walk, enrich, place, recall, frame, mess, dodge, slide, cargo, trade, goods, sayMod, sayFn, host, weighFn };
 })();

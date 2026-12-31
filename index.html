@@ -10,7 +10,7 @@
 <body>
 <header class="bar">
   <b>Code Visualizer</b><nav id="crumbs" aria-label="Neredesin"></nav>
-  <button data-do="tour" class="tourgo">Buradan başla</button><button data-do="all" class="opt" aria-pressed="false">Tüm oklar</button><button data-do="note">Not ekle</button><button data-do="undo">Geri al</button><button data-do="tidy" class="opt">Düzenle</button><button data-do="plain">Kodu göster</button>
+  <button data-do="read" class="tourgo">Baştan oku</button><button data-do="all" class="opt" aria-pressed="false">Tüm oklar</button><button data-do="note">Not ekle</button><button data-do="undo">Geri al</button><button data-do="tidy" class="opt">Düzenle</button><button data-do="plain">Kodu göster</button>
   <div class="grp"><button data-do="out" aria-label="Uzaklaş">−</button><button data-do="fit" id="zoom" title="Ekrana sığdır"></button><button data-do="in" aria-label="Yakınlaş">+</button></div>
   <button data-do="reload" title="Klasörü diskten yeniden oku" hidden>Yenile</button><button class="open" data-do="open">Klasör aç</button>
 </header>
@@ -22,17 +22,20 @@
   <div id="world"><i id="gx" hidden></i><i id="gy" hidden></i><svg id="wires"></svg><div id="blocks"></div><div id="notes"></div></div>
   <div id="tell" hidden></div><div id="busy" hidden><p></p><div><i></i></div></div>
 </section>
+<section id="read" aria-label="Rehberli okuma" hidden></section>
 <aside id="detail"></aside>
 <div id="pick" hidden></div><div id="drop" hidden><p>Klasörü buraya bırak</p></div><input id="dir" type="file" webkitdirectory multiple hidden>
 <script src="src/parser.js"></script>
 <script src="src/langs.js"></script>
 <script src="src/link.js"></script>
+<script src="src/roles.js"></script>
 <script src="src/explain.js"></script>
 <script src="src/flow.js"></script>
 <script src="src/graph.js"></script>
 <script src="src/symbols.js"></script>
 <script src="src/route.js"></script>
 <script src="src/story.js"></script>
+<script src="src/read.js"></script>
 <script src="src/sample.js"></script>
 <script src="src/page.js"></script>
 <script src="src/board.js"></script>

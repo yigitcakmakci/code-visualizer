@@ -76,6 +76,7 @@ function buildFlow(fn, opt) { // opt: {plain, open:Set, box(cls, html, lines) ->
   const weight = l => l.reduce((s, n) => s + 1 + (n.then ? weight(n.then) + (n.els ? weight(n.els) : 0) + 1 : 0) + (n.body ? weight(n.body) + 2 : 0) + (n.cases ? 5 : 0), 0);
 
   const start = { t: 'leaf', el: box('start', `<p>${esc(fn.name)}</p>${fn.params.length ? `<small>${esc(cut(fn.params.join(', '), 70))}</small>` : ''}`, [fn.l1, fn.l1]) };
+  if (!fn.body.length && fn.out.size) return { t: 'seq', c: [start, { t: 'leaf', el: box('step', [...fn.out.keys()].slice(0, 8).map(f => `<p><b>çalıştır</b><span><a class="go" data-fn="${f.id}" role="button" tabindex="0">${esc(f.kind === 'top' ? f.file.mod.name : f.name)}</a></span></p>`).join(''), [fn.l1, fn.l1]) }], root: true, fin: { t: 'leaf', el: box('fin', '<p>Bitti</p>', null) } }; // sayfadaki öğe: tek işi başkasını çalıştırmak
   const body = seq(fn.body); return { t: 'seq', c: [start, ...body.c], root: true, fin: { t: 'leaf', el: box('fin', '<p>Bitti</p>', null) } };
 }
 

@@ -57,16 +57,24 @@ export function calculateTotal(cart: Cart): number {
 `],
   ['src/cart/discount.ts', `// İndirim kuralları
 import { Cart } from './cart';
+import rules from './rules.json';
 
 export function discountFor(cart: Cart, total: number): number {
   switch (cart.coupon) {
     case 'HOSGELDIN':
-      return total * 0.1;
+      return total * rules.welcomeRate;
     case 'KARGO':
-      return 40;
+      return rules.shippingFee;
     default:
-      return total > 1000 ? 50 : 0;
+      return total > rules.bigOrder ? rules.bigOrderDiscount : 0;
   }
+}
+`],
+  ['src/cart/rules.json', `{
+  "welcomeRate": 0.1,
+  "shippingFee": 40,
+  "bigOrder": 1000,
+  "bigOrderDiscount": 50
 }
 `],
   ['src/order/order.ts', `// Siparişin kalbi: kontrol et, ödemeyi al, kaydet, haber ver

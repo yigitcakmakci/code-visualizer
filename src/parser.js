@@ -363,11 +363,11 @@ function parse(path, src, lang) {
         while (q < b && (id(q) || ['->', '::', '*', '&', '<'].includes(V(q)))) { if (V(q) === '<') { const z = angles(q); if (z < 0) break; q = z; } else q++; }
         if (V(q) === '{' && M[q] > 0) { add({ start: k, po, pc, bo: q, be: M[q], end: M[q] + 1 }); continue; }
       }
-      if (t.t === 'jsx') { if (/^[A-Z]/.test(t.v)) { const c = { name: t.v.split('.').pop(), recv: '', jsx: 1 }; out.calls.push(c); own.calls.push(c); } k++; continue; }
+      if (t.t === 'jsx') { if (/^[A-Z]/.test(t.v)) { const c = { name: t.v.split('.').pop(), recv: '', jsx: 1, at: k }; out.calls.push(c); own.calls.push(c); } k++; continue; }
       if (t.t === 'id' && (!KW.has(v) || (rules ? DOT.has(V(k - 1)) : V(k - 1) === '.'))) {
         let q = k + 1; if (V(q) === '<' && !(js && !ts) && !rules) { const z = angles(q, true); if (z > 0 && V(z) === '(') q = z; }
         const nw = V(k - 1) === 'new';
-        if (V(q) === '(' || nw) { const c = { name: v, recv: receiver(k), nw }; if (rules) { let z = k; while (V(z - 1) === '.' && id(z - 2)) z -= 2; if (z < k) c.root = V(z); callAt.set(k, c); if (c.recv === '?' && V(k - 2) === ')') c.via = callAt.get(M[k - 2] - 1); if (v[0] === '$') { c.name = plain(v); c.dyn = true; } } out.calls.push(c); own.calls.push(c); }
+        if (V(q) === '(' || nw) { const c = { name: v, recv: receiver(k), nw, at: V(q) === '(' && M[q] > 0 ? M[q] : k }; if (rules) { let z = k; while (V(z - 1) === '.' && id(z - 2)) z -= 2; if (z < k) c.root = V(z); callAt.set(k, c); if (c.recv === '?' && V(k - 2) === ')') c.via = callAt.get(M[k - 2] - 1); if (v[0] === '$') { c.name = plain(v); c.dyn = true; } } out.calls.push(c); own.calls.push(c); }
         else if (php) { }
         else if (k >= lhs && V(k + 1) !== '=' && !(V(k + 1) === ':' && (V(k - 1) === '{' || V(k - 1) === ',')) && (!['.', '->', '::', '?.'].includes(V(k - 1)) || (py ? /^(self|cls)$/.test(V(k - 2)) : V(k - 2) === 'this'))) own.refs.add(v);
       }
@@ -653,5 +653,5 @@ function parse(path, src, lang) {
     for (const m of s.matchAll(/(?:(?:const|let|var)\s+(\{[^}]*\}|[\w$]+)\s*=\s*(?:await\s+)?)?\b(?:require|import)\(\s*['"]([^'"\n]+)['"]\s*\)/g)) imports.push({ spec: m[2], names: m[1] ? m[1][0] === '{' ? names(m[1]) : { [m[1]]: '*' } : {} });
   }
   let doc = ''; const f0 = [...docs.values()][0]; if (f0 && f0.l1 <= 3 && (N === 0 || !fns.some(f => f.doc && L1(f.s) === f0.l2 + 1))) doc = cleanComment(f0.raw);
-  return { path, src, lang, lines: LS.length, fns, types, imports: rules ? file.imports : imports, inc: X.inc.concat(file.inc), ids, vt, doc: file.doc || doc, globals: top.locals, pkg: file.pkg || '', ns: file.ns || '', entry: !!file.entry };
+  return { path, src, lang, lines: LS.length, fns, types, imports: rules ? file.imports : imports, inc: X.inc.concat(file.inc), ids, vt, says: saysOf(T), doc: file.doc || doc, globals: top.locals, pkg: file.pkg || '', ns: file.ns || '', entry: !!file.entry };
 }

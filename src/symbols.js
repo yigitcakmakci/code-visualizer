@@ -77,7 +77,7 @@ const inTests = p => /(^|[/.])(tests?|specs?|__tests__)([/.]|$)/i.test(p) || /(^
 /* sonuç: { kind, why, sure } ; why: tahminin hangi ipucundan çıktığı, sure: ipucu yeterince belirgin mi */
 function symOfFn(f, deep = 0) {
   if (f.sym) return f.sym; const sc = {}, why = {}, done = (kind, w, sure = true) => f.sym = { kind, why: w, sure };
-  if (f.kind === 'top' || /^(main|Main|wmain|WinMain)$/.test(f.name)) return done('start', 'program buradan başlıyor');
+  if (f.kind === 'top' || /^(main|Main|wmain|WinMain)$/.test(f.name)) return done('start', 'program buradan başlıyor'); if (f.kind === 'act') return done('event', 'kullanıcı bir şey yapınca çalışıyor');
   if (inTests(f.file.path)) sc.test = 6;
   if (f.kind === 'ctor') sc.build = 7; if (/^(get|prop)$/.test(f.kind)) sc.data = 5; if (/^on[A-Z]|^On[A-Z]|^on_[a-z]|Handler$|_handler$/.test(f.name)) sc.event = 6;
   scoreWords(sc, why, f.name, 3, 2); scoreWords(sc, why, (f.doc || '').slice(0, 160), .8);
@@ -91,7 +91,7 @@ function symOfFn(f, deep = 0) {
 function symOfMod(m) {
   if (m.sym) return m.sym; const sc = {}, why = {}, done = (kind, w, sure = true) => m.sym = { kind, why: w, sure };
   if (m.main) return done('start', 'program buradan başlıyor');
-  if (inTests(m.path)) return done('test', 'test klasöründe ya da adında test geçiyor');
+  if (inTests(m.path)) return done('test', 'test klasöründe ya da adında test geçiyor'); if (m.files[0].page) return done('screen', 'kullanıcının gördüğü bir sayfa');
   scoreWords(sc, why, noExt(baseOf(m.path)), 5, 1.2); scoreWords(sc, why, baseOf(m.dir || ''), 1.6); scoreWords(sc, why, (m.doc || '').slice(0, 120), .9);
   const fs = m.show.filter(f => f.kind !== 'top').slice(0, 60), votes = {}; for (const f of fs) { const k = symOfFn(f).kind; if (k !== 'tool') votes[k] = (votes[k] || 0) + 1; }
   for (const [k, n] of Object.entries(votes)) { sc[k] = (sc[k] || 0) + 4.5 * n / fs.length + Math.min(1.5, n * .3); why[k] ??= [`içindeki ${n} parça`, -1]; }

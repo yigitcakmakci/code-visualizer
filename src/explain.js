@@ -14,7 +14,7 @@ function hintFor(f) {
   if (f.kind === 'dtor') return `${f.cls || 'Nesne'} yok edilirken çalışır`;
   if (f.kind === 'get' || f.kind === 'prop') return `${f.name} okununca çalışır`;
   if (f.kind === 'set' || f.kind === 'init') return `${f.name} değiştirilince çalışır`;
-  if (f.kind === 'top') return 'Dosya açıldığında yukarıdan aşağı çalışır';
+  if (f.kind === 'top') return f.page ? 'Sayfa açılınca çalışır' : 'Dosya açıldığında yukarıdan aşağı çalışır'; if (f.kind === 'act') return f.press ? f.press + ', bu iş çalışır' : 'Sayfada bir şey olunca çalışır';
   if (NEW_LANG.has(f.file.lang)) return f.name === 'main' && !f.cls ? HINT.main : Object.hasOwn(LHINT[f.file.lang], f.name) ? LHINT[f.file.lang][f.name] : '';
   if (/^useEffect|\.useEffect/.test(f.name)) return 'Ekran çizildikten sonra çalışır';
   return Object.hasOwn(HINT, f.name) ? HINT[f.name] : '';

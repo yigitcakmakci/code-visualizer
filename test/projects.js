@@ -1,0 +1,129 @@
+/* Küçük projelerle denemeler: hangi dosya blok olur, malzeme kime bağlanır, okuma hangi sırayla gider. */
+const PROJECTS = {
+  web: {
+    'index.html': `<!DOCTYPE html>
+<html><head><title>Sepet sayfası</title><link rel="stylesheet" href="css/stil.css"><link rel="stylesheet" href="css/mobil.css"></head>
+<body onload="sepetiYukle()">
+<input id="arama" placeholder="Ürün ara">
+<button onclick="siparisVer(sepet)">Satın al</button>
+<button id="bosalt">Sepeti boşalt</button>
+<form id="kupon"><input name="kod"><button type="submit">Uygula</button></form>
+<script src="js/api.js"></script><script src="js/sepet.js"></script>
+</body></html>`,
+    'hakkinda.html': '<html><head><link rel="stylesheet" href="css/stil.css"></head><body><p>Biz kimiz</p></body></html>',
+    'css/stil.css': '/* Renkler */\nbody { color: #222; background: #fff }\n/* Düğmeler */\n.btn { color: #FFFFFF }',
+    'css/mobil.css': '@media (max-width: 600px) { .btn { width: 100% } }',
+    'css/eski.css': 'p { margin: 0 }',
+    'js/sepet.js': `const sepet = []; let ayar = {};
+async function sepetiYukle() { ayar = await getir('ayarlar.json'); ciz(sepet); }
+// Sepeti siparişe çevirir
+async function siparisVer(sepet) {
+  if (!sepet.length) return uyar('Sepet boş');
+  const tutar = tutarHesapla(sepet);
+  await gonder(sepet, tutar);
+  ciz(sepet);
+}
+function tutarHesapla(sepet) { let toplam = 0; for (const u of sepet) toplam += u.fiyat; if (toplam < ayar.ucretsizKargo) toplam += ayar.kargoUcreti; return toplam; }
+function ciz(sepet) { document.getElementById('liste').innerHTML = sepet.map(u => u.ad).join(''); }
+function uyar(mesaj) { alert(mesaj); }
+function ara(soz) { ciz(sepet.filter(u => u.ad.includes(soz))); }
+document.getElementById('arama').addEventListener('input', e => ara(e.target.value));
+document.querySelector('#bosalt').addEventListener('click', () => { sepet.length = 0; ciz(sepet); });
+document.querySelector('#kupon').onsubmit = kuponUygula;
+function kuponUygula(olay) { olay.preventDefault(); uyar('Tamam'); }`,
+    'js/api.js': `async function gonder(sepet, tutar) { const yanit = await fetch('/siparis', { body: JSON.stringify({ sepet, tutar }) }); return yanit; }
+async function getir(yol) { const yanit = await fetch(yol); return yanit.json(); }`,
+    'ayarlar.json': '{ "kargoUcreti": 40, "ucretsizKargo": 500, "name": "Sepet" }',
+    'manifest.json': '{ "name": "Sepet" }'
+  },
+  c: {
+    'Makefile': 'NAME = kabuk\nSRCS = src/main.c src/oku.c\nall: $(NAME)\n$(NAME): $(OBJS)\n\tcc $(OBJS) -o $(NAME)\nclean:\n\trm -f $(OBJS)\nfclean: clean\n\trm -f $(NAME)\nre: fclean all\n.PHONY: all clean fclean re\n',
+    'src/main.c': 'int dongu(char **envp)\n{\n\tchar *satir;\n\twhile (1)\n\t{\n\t\tsatir = satir_al();\n\t\tif (!satir)\n\t\t\tbreak ;\n\t\tcalistir(bol(satir), envp);\n\t}\n\treturn (0);\n}\nint main(int argc, char **argv, char **envp)\n{\n\treturn (dongu(envp));\n}',
+    'src/oku.c': 'char *satir_al(void)\n{\n\treturn (readline("$ "));\n}\nchar **bol(char *satir)\n{\n\tchar **out;\n\tout = malloc(8);\n\twhile (*satir)\n\t\tsatir++;\n\treturn (out);\n}\nint calistir(char **parca, char **envp)\n{\n\tif (!parca)\n\t\treturn (1);\n\treturn (execve(parca[0], parca, envp));\n}',
+    'bonus/main_bonus.c': 'int main(void)\n{\n\tcalistir(bol("a"), 0);\n\tcalistir(bol("b"), 0);\n\treturn (0);\n}'
+  },
+  py: {
+    'main.py': 'import json\nfrom rapor import raporla\n\ndef ayar_oku():\n    with open("config.json") as f:\n        return json.load(f)\n\ndef main():\n    ayar = ayar_oku()\n    raporla(ayar["klasor"])\n\nif __name__ == "__main__":\n    main()\n',
+    'rapor.py': 'def raporla(klasor):\n    metin = open("sablon.html").read()\n    print(metin, klasor)\n',
+    'config.json': '{ "klasor": "veri", "eski": 1 }', 'sablon.html': '<h1>{{ toplam }}</h1>'
+  },
+  react: {
+    'index.html': '<div id="root"></div><script type="module" src="/src/main.tsx"></script>', 'package.json': '{ "name": "x", "scripts": { "dev": "vite" } }',
+    'src/main.tsx': "import App from './App';\nimport './stil.css';\ncreateRoot(document.getElementById('root')!).render(<App />);",
+    'src/App.tsx': "import { useGorev } from './useGorev';\nexport default function App() {\n  const { gorevler, gorevEkle, gorevSil: sil } = useGorev();\n  const ekle = () => { gorevEkle('yeni'); };\n  return <ul onClick={ekle}>{gorevler.map(g => <li onClick={() => sil(g.id)}>{g.ad}</li>)}</ul>;\n}",
+    'src/useGorev.ts': "import { useState } from 'react';\nexport function useGorev() {\n  const [gorevler, setGorevler] = useState([]);\n  function gorevEkle(ad: string) { setGorevler([...gorevler, { ad }]); }\n  const gorevSil = (id: number) => setGorevler(gorevler.filter(g => g.id !== id));\n  return { gorevler, gorevEkle, gorevSil };\n}",
+    'src/stil.css': 'body { color: tomato }'
+  },
+  flask: {
+    'app.py': 'from flask import Flask, render_template, request\nfrom db import ekle_db, hepsi\napp = Flask(__name__)\n\n@app.route("/")\ndef anasayfa():\n    return render_template("index.html", liste=hepsi())\n\n@app.route("/ekle", methods=["POST"])\ndef ekle():\n    ekle_db(request.form["ad"])\n    return "tamam"\n\nif __name__ == "__main__":\n    app.run()\n',
+    'db.py': 'def baglan():\n    return sqlite3.connect("v.db")\n\ndef hepsi():\n    return baglan().execute("select").fetchall()\n\ndef ekle_db(ad):\n    baglan().execute("insert", (ad,))\n',
+    'templates/index.html': '<link rel="stylesheet" href="/static/stil.css"><p>{{ liste }}</p>', 'static/stil.css': 'p { color: red }'
+  },
+  loop: { // birbirini ve kendini çağıranlar
+    'a.js': "import { b } from './b.js';\nexport function a(n) { if (n) return b(n - 1); return a(n + 1); }\na(3);",
+    'b.js': "import { a } from './a.js';\nimport { c } from './c.js';\nexport function b(n) { const x = a(n); return c(x); }",
+    'c.js': "import { a } from './a.js';\nimport { b } from './b.js';\nexport function c(n) { try { return b(n); } catch (e) { return a(e); } }"
+  },
+  shared: { // aynı dosyayı kullanan çok, adı aynı olan iki dosya var
+    'main.js': "import dil from './dil.json';\nimport { x } from './x.js';\nfunction basla() { console.log(dil.selam, dil.veda, dil.selam); x(); }\nbasla();",
+    'x.js': "import dil from './dil.json';\nexport function x() { return dil.selam; }", 'dil.json': '{ "selam": "Merhaba", "veda": "Hoşça kal" }',
+    'uzak/oku.js': "export function oku() { return fetch('liste.json'); }", 'p/liste.json': '[1]', 'q/liste.json': '[2]'
+  },
+  vendor: {
+    'araclar/_vendor/dev/__main__.py': 'def a():\n    b()\n    c()\ndef b():\n    c()\ndef c():\n    d()\ndef d():\n    print(1)\nif __name__ == "__main__":\n    a()\n', 'araclar/__main__.py': 'def kur():\n    print("kur")\n    hazirla()\ndef hazirla():\n    print("hazir")\nif __name__ == "__main__":\n    kur()\n'
+  }
+};
+
+function projectOf(o) { // board.js'teki yüklemenin aynısı, dosya okumadan
+  const all = Object.entries(o), code = all.filter(([p]) => Object.hasOwn(EXT, extOf(p))).map(([p, s]) => parse(p, s, EXT[extOf(p)])), mats = all.filter(([p]) => matKind(p)).map(([path, src]) => ({ path, src, kind: matKind(path) }));
+  code.push(...pagesOf(code, mats.filter(m => m.kind === 'html'))); const P = link(code); tieMats(P, mats); return P;
+}
+
+/* Kayıtlı yerler: proje değişince bloklar ve bölgeler birbirinin üstüne binmemeli. */
+function placeTests(ok, same) {
+  const board = (names, links = [], grown = '') => { // klasör/dosya adlarından ölçüsü belli küçük bir tahta; grown: boyu uzayan blok
+    const nodes = names.map((s, i) => ({ key: 'f:' + s, dir: s.split('/')[0], w: 200 + i % 3 * 40, h: 100 + i % 2 * 30 + (s === grown ? 400 : 0), at: i, level: 2 })), dirs = [...new Set(nodes.map(n => n.dir))], zones = dirs.map(d => ({ key: 'z:' + d, name: d, nodes: nodes.filter(n => n.dir === d) })), find = s => nodes.find(n => n.key === 'f:' + s);
+    const S = { nodes, zones, edges: links.map(([a, b]) => ({ a: find(a), b: find(b), main: true, pull: 1, names: new Set })).filter(e => e.a && e.b), find }; S.down = Story.place(S, 1200, 800).down; for (const n of nodes) { n.x = Math.round(n.x); n.y = Math.round(n.y); } return S;
+  };
+  const save = (S, sizes = true) => Object.fromEntries(S.nodes.map(n => [n.key, sizes ? [n.x, n.y, n.w, n.h] : [n.x, n.y]])), back = (S, at) => Story.recall(S, at, 1200, 800), moved = (S, at) => S.nodes.filter(n => at[n.key] && (at[n.key][0] !== n.x || at[n.key][1] !== n.y)).length;
+  const A = ['src/a', 'src/b', 'src/c', 'src/d', 'src/e', 'test/x', 'test/y'], L = [['src/a', 'src/b'], ['src/a', 'src/c'], ['src/b', 'src/d'], ['src/c', 'src/e'], ['test/x', 'src/a'], ['test/x', 'test/y']], old = board(A, L); same('yerler: otomatik düzende karışıklık yok', Story.mess(old), '0'); { const e = old.find('src/e'), { x, y } = e, free = [[600, 0], [-600, 0], [0, -600], [0, 600]].find(([a, b]) => { e.x = x + a; e.y = y + b; return !Story.mess(old); }); ok('yerler: blok boş bir yere taşındı', !!free, free); } const at = save(old);
+  { const S = board(A, L); same('yerler: proje aynıysa hepsi bıraktığın yerde', [back(S, at), moved(S, at), Story.mess(S)], 'true,0,0'); }
+  { const S = board([...A, 'src/f'], [...L, ['src/a', 'src/f']]); same('yerler: bir dosya eklenince eskiler yerinde, bölgeler ayrı', [back(S, at), moved(S, at), Story.mess(S)], 'true,0,0'); }
+  { const S = board([...A, 'arac/k'], [...L, ['arac/k', 'src/a']]); same('yerler: yeni klasör boş yere oturur', [back(S, at), Story.mess(S)], 'true,0'); }
+  { const S = board(A.slice(1), L); same('yerler: bir dosya silinince gerisi yerinde', [back(S, at), moved(S, at), Story.mess(S)], 'true,0,0'); }
+  { const S = board([...A, 'src/f', 'src/g', 'test/z', 'kok/m', 'kok/n'], L); same('yerler: çok dosya eklenince harita yeniden dizilir', [back(S, at), Story.mess(S)], 'false,0'); }
+  { const S = board(A, L, 'src/b'); back(S, at); same('yerler: büyüyen blok komşusunu örtmez', Story.mess(S), '0'); }
+  { const S = board(A, L); const y = S.find('test/y'), all = S.nodes.filter(n => n !== y); y.x = Math.max(...all.map(n => n.x + n.w)) + 40; y.y = Math.max(...all.map(n => n.y + n.h)) + 40; const x = S.find('test/x'); x.x = Math.min(...all.map(n => n.x)) - 300; x.y = Math.min(...all.map(n => n.y)) - 200; const bad = Story.mess(S), T = board(A, L), U = board(A, L); ok('yerler: karışık düzen kuruldu', bad > 0, bad); same('yerler: elle karıştırılan düzene dokunulmaz', [back(T, save(S)), moved(T, save(S)), Story.mess(T)], 'true,0,' + bad); back(U, save(S, false)); same('yerler: eski sürümden kalan karışık kayıt toparlanır', Story.mess(U), '0'); }
+  { const S = board(A, L), [s, t] = S.zones; const dx = s.nodes[0].x + 30 - t.nodes[0].x, dy = s.nodes[0].y + 40 - t.nodes[0].y; for (const n of t.nodes) { n.x += dx; n.y += dy; } const bad = Story.mess(S); Story.slide(t, S); ok('yerler: bölge başka bölgenin üstüne bırakılamaz', bad > 0 && !Story.mess(S), [bad, Story.mess(S)]); }
+}
+
+function projectTests(ok, same) {
+  const P = Object.fromEntries(Object.entries(PROJECTS).map(([k, o]) => [k, projectOf(o)])), fn = (p, n) => p.files.flatMap(f => f.fns).find(f => f.name === n), to = (p, n) => [...(fn(p, n)?.out.keys() || [])].map(f => f.name).join();
+  const mods = p => p.mods.map(m => m.name).sort().join(), tag = p => p.mats.map(m => `${m.name}>${m.owner.name}`).sort().join(), mat = (p, n) => p.mats.find(m => m.name === n), reads = (m, k) => (aboutMat(m).rows.find(r => r[0] === k)?.[2] || []).map(f => f.name).join(), path = p => Read.path(p).map(s => Read.nameFn(s.f)).join(' > ');
+
+  /* --- rol: iş yapan blok, malzeme etiket, bağsız olan hiçbiri --- */
+  same('web: kod çalıştıran sayfa blok olur, çalıştırmayan olmaz', mods(P.web), 'api.js,index.html,sepet.js');
+  same('web: malzemeler kullananın etiketi', tag(P.web), 'ayarlar.json>sepet.js,mobil.css>index.html,stil.css>index.html');
+  ok('web: bağı olmayan css ve json bağlanmaz', !mat(P.web, 'eski.css') && !mat(P.web, 'manifest.json'), tag(P.web));
+  same('web: onclick', to(P.web, '"Satın al" düğmesi'), 'siparisVer'); same('web: yazma kutusu', to(P.web, '"Ürün ara" kutusu'), 'ara'); same('web: form', to(P.web, '"Uygula" formu'), 'kuponUygula');
+  same('web: koddan bağlanan düğme', to(P.web, '"Sepeti boşalt" düğmesi'), '"Sepeti boşalt" düğmesinin işi'); same('web: sayfa yüklenince', to(P.web, 'Sayfa yüklenince'), 'sepetiYukle');
+  same('web: başlık sayfanın adından', P.web.mods.find(m => m.name === 'index.html').doc, 'Sepet sayfası');
+  same('json: bilgiyi okuyan fonksiyon', reads(mat(P.web, 'ayarlar.json'), 'kargoUcreti'), 'tutarHesapla'); same('json: her yerde geçen ad bağ sayılmaz', reads(mat(P.web, 'ayarlar.json'), 'name'), '');
+  same('css: renkler, iki yazılışı olan bir kez', aboutMat(mat(P.web, 'stil.css')).colors.join(), '#ffffff,#222222'); same('css: bölümler', aboutMat(mat(P.web, 'stil.css')).rows.map(r => r[0]).join(), 'Renkler,Düğmeler'); ok('css: dar ekran', /dar ekran/.test(aboutMat(mat(P.web, 'mobil.css')).lines[0]), aboutMat(mat(P.web, 'mobil.css')).lines[0]);
+  same('Makefile: derlediği programa bağlanır', tag(P.c), 'Makefile>main.c'); same('Makefile: komutlar', aboutMat(P.c.mats[0]).rows.map(r => r[0]).join(), 'make,make clean,make fclean,make re'); same('Makefile: ürettiği program', aboutMat(P.c.mats[0]).rows[0][1], 'kabuk programını üretir');
+  same('py: açılan dosyalar', tag(P.py), 'config.json>main.py,sablon.html>rapor.py'); same('py: ayar["klasor"]', reads(mat(P.py, 'config.json'), 'klasor'), 'main'); same('py: okunmayan bilgi', reads(mat(P.py, 'config.json'), 'eski'), '');
+  same('react: boş sayfa etiket olur, package.json yalnız sayılır', tag(P.react), 'index.html>main.tsx,stil.css>main.tsx'); same('flask: kalıbın stili de bağlanır', tag(P.flask), 'index.html>app.py,stil.css>app.py');
+  same('ortak dosya: etiketi yalnız en çok kullananda', tag(P.shared), 'dil.json>main.js'); same('ortak dosya: kullananların hepsi bilinir', mat(P.shared, 'dil.json').users.size, '2'); ok('aynı adlı iki dosyadan hangisi belli değilse bağ yok', !P.shared.mats.some(m => m.name === 'liste.json'), tag(P.shared));
+  same('react: geri verilen iş, { gorevEkle } = useGorev()', to(P.react, 'ekle'), 'gorevEkle'); ok('react: adı değiştirilen iş', to(P.react, 'App').includes('gorevSil'), to(P.react, 'App'));
+
+  /* --- okuma sırası --- */
+  same('okuma: web', path(P.web), 'Sayfa açılınca > sepetiYukle > getir > ciz > "Ürün ara" kutusu > ara > "Satın al" düğmesi > siparisVer > tutarHesapla > gonder > "Uygula" formu > kuponUygula');
+  same('okuma: C, çalışma sırası', path(P.c), 'main > dongu > satir_al > bol > calistir'); same('okuma: asıl program bonustan önce', Read.entry(P.c).file.path, 'src/main.c'); same('okuma: gömülü kütüphaneden başlamaz', Read.entry(P.vendor).file.path, 'araclar/__main__.py');
+  same('okuma: iç içe çağrıda önce içteki', Read.kids(fn(P.c, 'dongu')).map(f => f.name).join(), 'satir_al,bol,calistir'); same('okuma: birbirini çağıranlarda biter', path(P.loop), 'Dosya açılınca > a > b > c');
+  same('okuma: site, kendiliğinden çalışanlarla sürer', path(P.flask), 'anasayfa > hepsi > baglan > ekle > ekle_db'); same('okuma: ne zaman çalıştığı', Read.ends(fn(P.flask, 'ekle'), 0), 'Siteye "/ekle" isteği gelince');
+  for (const [k, p] of Object.entries(P)) { const r = Read.path(p), all = new Set(r.map(s => s.f)); ok(`okuma: ${k}, her durak bir kez`, r.length && all.size === r.length, r.length); ok(`okuma: ${k}, her durağa bilinen bir yerden gelinir`, r.every((s, i) => !s.from || r.findIndex(x => x.f === s.from) < i), path(p)); }
+  { const f = fn(P.web, 'siparisVer'), main = Read.path(P.web).map(s => s.f), side = Read.kids(f).filter(k => !main.includes(k)); same('yan yol: ana yolda olmayanlar', side.map(f => f.name).join(), 'uyar'); const r = Read.route(side[0], new Set(main)); ok('yan yol: ana yolun duraklarını yinelemez', r.every(s => s.f === side[0] || !main.includes(s.f)), r.length); same('giden: daha önce okunan da yazılır', Read.goes(f, main).map(f => f.name).join(), 'tutarHesapla,gonder,ciz'); }
+  same('geri verdiği: baştaki erken çıkış sonuç sayılmaz', Read.gives(fn(P.web, 'tutarHesapla')), 'toplam'); same('geri verdiği: hiç yok', Read.gives(fn(P.web, 'ciz')), ''); same('kullandığı: okuduğu bilgiler', Read.uses(fn(P.web, 'tutarHesapla'), false).map(u => `${u.mat.name} ${u.note}`).join(), 'ayarlar.json kargoUcreti, ucretsizKargo');
+  { const n = 1500, src = Array.from({ length: n }, (_, i) => `function f${i}(x) { f${(i * 7 + 1) % n}(x); f${(i * 3 + 2) % n}(x); f${(i + 1) % n}(x); return x; }`).join('\n') + '\nfunction main() { f0(1); }\nmain();', p = projectOf({ 'main.js': src }), t = performance.now(), r = Read.path(p), ms = performance.now() - t; ok('okuma: 1500 iş, birbirine dolanmış, kısa ve hızlı', r.length > 3 && r.length <= 16 && ms < 1500, `${r.length} durak, ${Math.round(ms)} ms`); }
+  placeTests(ok, same); const L = Read.steps(fn(P.web, 'siparisVer')).list; same('adımlar: kısa çıkış tek satır', L[0].html.replace(/<[^>]+>/g, ''), "sepet.length yok ise burada biter, sonuç: uyar(&#39;Sepet boş&#39;)");
+}

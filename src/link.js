@@ -69,7 +69,7 @@ function link(files) {
     if (own[f.lang]) { for (const i of f.inc) { const t = resolveInc(f, i.path); if (t) dep(f.mod, t.mod, ''); } continue; }
     f.names = new Map;
     for (const i of f.imports) { const t = resolveJS(f, i.spec); for (const [l, r] of Object.entries(i.names)) f.names.set(l, t ? { file: t, name: r } : null); if (t) dep(f.mod, t.mod, ''); }
-    for (const i of f.inc) { const t = resolveInc(f, i.path); if (t) dep(f.mod, t.mod, ''); }
+    for (const i of f.inc) { const t = resolveInc(f, i.path); if (t) dep(f.mod, t.mod, ''); } if (f.page) for (const t of f.loads) dep(f.mod, t.mod, '');
   }
   const typeOf = (f, name) => { const c = tyBy.get(name); if (!c) return null; if ('js ts tsx'.includes(f.lang) && !c.some(t => t.file === f)) { const im = f.names.get(name); if (im) return c.find(t => t.file === im.file) || (c.length === 1 ? c[0] : null); if (im === null || f.imports.length || BUILTIN.has(name)) return null; } if (c.length === 1) return c[0]; const l = f.lang; return c.find(t => t.file === f) || c.find(t => t.file.mod === f.mod) || (f.names.get(name)?.file && c.find(t => t.file === f.names.get(name).file)) || c.find(t => t.file.lang === l && dirOf(t.file.path) === dirOf(f.path)) || c.find(t => t.file.lang === l) || null; };
   const inType = (name, t, f, depth = 0) => { if (!t || depth > 5) return null; const c = fnBy.get(name) || [], hit = c.find(x => x.cls === t.name && x.file === t.file) || c.find(x => x.cls === t.name && x.file.mod === t.file.mod) || c.find(x => x.cls === t.name && x.file.lang === t.file.lang); if (hit) return hit; for (const b of t.bases) { const r = b !== t.name && inType(name, typeOf(t.file, b), f, depth + 1); if (r) return r; } return null; };
@@ -86,6 +86,7 @@ function link(files) {
       const sc = scoped(fn, c.name, cand); if (sc || sc === null && !f.names.has(c.name)) return sc;
       const loc = cand.find(x => x.file === f && !x.cls && !x.parent) || cand.find(x => x.file === f && !x.cls) || cand.find(x => x.file.mod === f.mod && !x.cls); if (loc) return loc;
       if (f.names.has(c.name)) { const im = f.names.get(c.name); if (!im) return null; const nm = im.name === 'default' || im.name === '*' ? null : im.name, y = im.file.fns.filter(x => x.kind !== 'top' && !x.parent); return (nm ? y.find(x => x.name === nm) : y.find(x => x.name === c.name) || y.find(x => /^(varsayılan|dışa)/.test(x.name)) || (y.length === 1 ? y[0] : null)) || (fnBy.get(nm || c.name)?.length === 1 ? fnBy.get(nm || c.name)[0] : null); }
+      if (f.page) { const r = cand.find(x => f.loads.includes(x.file) && !x.cls && !x.parent && !x.cb) || (fnBy.get('window.' + c.name) || [])[0]; if (r) return r; } // sayfadaki onclick, sayfanın yüklediği dosyadaki işi çağırır
       if (f.globals.has(c.name)) return null;
       const free = cand.filter(x => (js ? !x.cls : true) && !x.parent && x.file.lang[0] === f.lang[0] && !x.cb); if (free.length === 1 && (!js || !f.imports.length)) return free[0];
       const near = free.filter(x => f.mod.out.has(x.file.mod)); return near.length === 1 && !js ? near[0] : null;
@@ -106,17 +107,28 @@ function link(files) {
     }
     if (fn.parent && fn.cb) { fn.parent.out.set(fn, 1); fn.in.set(fn.parent, 1); }
   }
-  kit?.finish();
+  for (const f of files) if (/^(js|ts|tsx)$/.test(f.lang)) wireGiven(f, join); kit?.finish(); for (const f of files) if (f.page) wirePage(f, join);
   for (const f of files) for (const n of own[f.lang] ? [] : f.ids) { if (!tyBy.has(n) || f.types.some(t => t.name === n)) continue; if (f.names.has(n) && !f.names.get(n)) continue; if ('js ts tsx'.includes(f.lang) && !f.names.has(n) && f.imports.length) continue; const t = typeOf(f, n); if (t && t.file.lang[0] === f.lang[0]) dep(f.mod, t.file.mod, n); }
 
   // haritada görünecek fonksiyonlar: adı olan ve başka bir adlı fonksiyonun içinde kalmayanlar
   const vis = x => !x.parent || (x.parent.cb && !x.cb && vis(x.parent)) || (x.parent.iife || x.cls && !x.cb && x.cls !== x.parent.cls) && vis(x.parent);
   for (const m of mods) {
     m.show = m.fns.filter(x => vis(x) && !(x.iife && m.fns.some(y => y.parent === x && !y.cb)));
+    if (m.files[0].page) { m.main = /^index\./i.test(m.name) || !files.some(f => f.page && f !== m.files[0]) ? m.show[0] : null; continue; }
     m.main = m.fns.find(x => (/^(main|Main|wmain|WinMain|wWinMain)$/.test(x.name) || x.name === 'setup' && extOf(m.path) === 'ino') && !x.parent && !(own[m.lang] && x.cls)) || (m.show[0]?.kind === 'top' && (m.files[0].entry && !/(^|\/)(tests?\/|test_|conftest)|_test\.py$/.test(m.path) && (!m.in.size || /^(main|app|run|cli|manage|__main__)\./.test(m.name)) || !m.in.size && /^(index|main|app|server|program|cli|manage|__main__)\./i.test(m.name)) ? m.show[0] : null);
   }
   const same = {}; for (const m of mods) same[m.name] = (same[m.name] || 0) + 1; for (const m of mods) if (same[m.name] > 1 && m.dir) m.name = baseOf(m.dir) + '/' + m.name; // index.js'leri ayırt et
   return { files, mods };
+}
+
+/* Bir işin geri verdiği işler: const { ekle, sil: kaldir } = useSepet() ya da const s = useSepet(); s.ekle() */
+function wireGiven(f, join) {
+  const under = (x, p) => { for (; x; x = x.parent) if (x === p) return true; return false; };
+  for (const fn of f.fns) { let text; const done = new Set; for (const c of fn.calls) {
+    if (!c.to || c.recv || done.has(c.to)) continue; done.add(c.to); const inner = new Map(c.to.file.fns.filter(x => x.parent === c.to && !x.cb && x.kind !== 'top').map(x => [x.name, x])); if (!inner.size) continue;
+    text ??= linesOf(f).slice(fn.l1 - 1, fn.l2).join('\n'); const got = new Map, objs = new Set; for (const m of text.matchAll(new RegExp(`\\b(?:const|let|var)\\s+(\\{[^{}]*\\}|[\\w$]+)\\s*=\\s*(?:await\\s+)?${c.name.replace(/\$/g, '\\$')}\\s*(?:<[^()]*>)?\\(`, 'g'))) { if (m[1][0] !== '{') { objs.add(m[1]); continue; } for (const p of m[1].slice(1, -1).split(',')) { const q = /^\s*([\w$]+)\s*(?::\s*([\w$]+))?/.exec(p); if (q && inner.has(q[1])) got.set(q[2] || q[1], inner.get(q[1])); } }
+    if (got.size || objs.size) for (const g of f.fns) if (under(g, fn)) { for (const k of g.calls) { const to = !k.to && (k.recv ? objs.has(k.recv) && inner.get(k.name) : got.get(k.name)); if (to && to !== g) { k.to = to; join(g, to); } } for (const r of g.refs) { const to = got.get(r); if (to && !g.out.has(to) && !g.params.includes(r)) join(g, to); } }
+  } }
 }
 
 /* Python, Go ve PHP'nin kendi bağlama kuralları: hangi ad hangi dosyadan gelir, hangi çağrı kime gider. */
