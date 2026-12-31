@@ -196,6 +196,8 @@ function shade(run, { store: st, load }) {
 import x from './db'
 const y = require('./api')\` }
 function user() { return shade(1, {}) }`,
+  'web/act.js': `const DO = { all() { return 1 } };
+function wait(l) { return Promise.all(l) }`,
   'web/noimport.js': `function two() { return new Set() }`,
   'web/List.tsx': `export interface Item { id: number; name: string }
 export default function List({ row, onPick }: { row: Item; onPick(): void }): JSX.Element {
@@ -236,7 +238,7 @@ function runTests() {
   const li = fn('web/List.tsx', 'List'); ok('TS List yapısı', kinds(li?.body || []).join() === 'def,loop,step,step,step,step,return', kinds(li?.body || [])); ok('TS arayüz', F('web/List.tsx').types[0].fields.join() === 'id,name', F('web/List.tsx').types[0].fields);
   ok('JS dosya bağları', [...F('web/App.tsx').mod.out.keys()].map(m => m.name).sort().join() === 'List.tsx,api.js', [...F('web/App.tsx').mod.out.keys()].map(m => m.name));
 
-  ok('JS hazır Set, projedeki Set sanılmıyor', F('web/set.js').mod.in.size === 0, [...F('web/set.js').mod.in.keys()].map(m => m.name));
+  ok('JS hazır Set, projedeki Set sanılmıyor', F('web/set.js').mod.in.size === 0, [...F('web/set.js').mod.in.keys()].map(m => m.name)); ok('JS Promise.all, projedeki all sanılmıyor', !!fn('web/act.js', 'all').name && !calls(fn('web/act.js', 'wait')).length, [names('web/act.js'), calls(fn('web/act.js', 'wait'))]);
 
   const tp = F('web/tools.js').fns.find(f => f.kind === 'top'); ok('JS tanımlamak çağırmak değildir', calls(tp).join() === 'two', calls(tp)); ok('JS run yalnız two çağırır', calls(fn('web/tools.js', 'run')).join() === 'two', calls(fn('web/tools.js', 'run'))); ok('Açıklamadaki <script> silinmez', F('web/tools.js').doc === 'Yalnız <script> bölümünü bırakır' || fn('web/tools.js', 'one').doc === 'Yalnız <script> bölümünü bırakır', [F('web/tools.js').doc, fn('web/tools.js', 'one').doc]);
   has('web/shadow.js', 'helper', 'inner', 'shade'); ok('JS yerel adlar başka dosyaya bağlanmaz', calls(fn('web/shadow.js', 'shade')).sort().join() === 'helper,inner' && !F('web/shadow.js').mod.out.size, [calls(fn('web/shadow.js', 'shade')), F('web/shadow.js').mod.out.size]);

@@ -83,7 +83,7 @@ function link(files) {
       const near = free.filter(x => f.mod.out.has(x.file.mod)); return near.length === 1 && !js ? near[0] : null;
     }
     if (f.names.has(c.recv)) { const im = f.names.get(c.recv); if (!im) return null; const r = im.file.fns.find(x => x.name === c.name && x.kind !== 'top'); if (r) return r; }
-    const tn = f.vt.get(c.recv), t = (tn && typeOf(f, tn)) || typeOf(f, c.recv); if (t) { const r = inType(c.name, t, f); if (r) return r; if (tn) return null; }
+    const tn = f.vt.get(c.recv), t = (tn && typeOf(f, tn)) || typeOf(f, c.recv); if (t) { const r = inType(c.name, t, f); if (r) return r; if (tn) return null; } else if (js && BUILTIN.has(c.recv)) return null; // Promise.all() projedeki bir "all" değildir
     for (const m of f.mod.files) { const u = m.vt.get(c.recv), t2 = u && typeOf(f, u); if (t2) { const r = inType(c.name, t2, f); if (r) return r; } }
     // b.ciz() sıradan bir ciz fonksiyonu değildir: ancak sınıf ya da nesne üyesine, bir de window.ciz() gibi genel adlara bağlan
     const o = cand.filter(x => (x.cls || js && (x.prop || /^(window|globalThis|self)$/.test(c.recv))) && x.file.lang[0] === f.lang[0] && !x.cb && !x.parent); return o.length === 1 && !COMMON.has(c.name) && c.recv !== '?' ? o[0] : null;

@@ -6,7 +6,7 @@ class Router {
     const lanes = light ? [15, 28] : [15, 27, 39], offs = light ? [0, 16, -16] : [0, 15, -15, 30, -30];
     const px = [], py = [], lx = [], ly = []; this.nodes = nodes;
     for (const n of nodes) {
-      const q = n.in || { x: 0, y: 0, w: n.w, h: n.h }, cx = n.x + q.x + q.w / 2, cy = n.y + q.y + q.h / 2, R = q.w / 2, dip = o => n.round ? R - Math.sqrt(Math.max(0, R * R - o * o)) : 0; n.ports = []; // dip: daire bloklarda ucu çembere kadar uzat
+      const q = n.in || { x: 0, y: 0, w: n.w, h: n.h }, cx = n.x + q.x + q.w / 2, cy = n.y + q.y + q.h / 2, R = q.w / 2, dip = o => n.round ? R - Math.sqrt(Math.max(0, R * R - o * o)) : n.hex ? Math.abs(o) / (q.h / 2) * 20 : 0; n.ports = []; // dip: daire ve altıgen bloklarda ucu kenara kadar uzat
       for (const o of offs) {
         if (Math.abs(o) <= q.h / 2 - 9) { n.ports.push([n.x + n.w, cy + o, 0, n.x + q.x + q.w - dip(o), o], [n.x, cy + o, 2, n.x + q.x + dip(o), o]); py.push(cy + o); }
         if (Math.abs(o) * 1.5 <= q.w / 2 - 14) { const u = o * 1.5; if (!n.noDown) n.ports.push([cx + u, n.y + n.h, 1, n.y + q.y + q.h - dip(u), u]); if (!n.noUp) n.ports.push([cx + u, n.y, 3, n.y + q.y + dip(u), u]); px.push(cx + u); }

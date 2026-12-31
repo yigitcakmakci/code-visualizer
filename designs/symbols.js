@@ -27,7 +27,8 @@ const SYM = { // aile, ad, tek cümlelik anlamı, çizim (24x24)
 };
 const icon = (k, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${(SYM[k] || SYM.tool)[3]}</svg>`;
 
-/* sembol -> sözcük kökleri; sözcüğün başı tutuyorsa sayılır, "=" ile biten tam eşleşme ister */
+/* sembol -> sözcük kökleri; sözcüğün başı tutuyorsa sayılır,
+   "=" ile biten tam eşleşme ister, "~" ile biten iki anlamlıdır: tek başına az sayılır */
 const STEMS = {
   start: 'main= bootstrap launch',
   manage: 'manage controller orchestrat coordinat dispatch workflow pipeline engine= process= yonet',
@@ -35,11 +36,11 @@ const STEMS = {
   time: 'time= timer tick update= fixed late= delay wait sleep schedule cron interval animat frame= sure= zaman',
   screen: 'render draw paint view= views= page= screen ui= gui= component layout style theme canvas sprite dialog modal button panel widget menu show= display hide= html css camera ekran ciz goster',
   message: 'send= mail email sms notif message log= logger logging print toast alert warn chat receipt= report= yazdir gonder bildir mesaj',
-  net: 'http api= request= response= fetch= socket client= server= url= download upload route router endpoint rest= graphql rpc net= network internet',
+  net: 'http api= request= response= fetch= socket client= server= url= download upload route~ router~ endpoint rest= graphql rpc net= network internet',
   store: 'save load= store= storage persist db= database repo= repository sql query= cache= file= files= read= write= disk commit= kaydet kayit yukle oku= yaz=',
   data: 'model models= entity entities type= types= schema dto struct interface enum constant data= veri record= state= tuttug',
   list: 'add= remove= push= pop= append insert sort list= lists= queue stack= collection cart basket sepet inventory filter= group= merge= each= items= liste ekle sirala',
-  find: 'find search lookup get= select= match= resolve= locate pick= query= bul= ara= getir',
+  find: 'find search lookup get= select= match= resolve= locate pick= query= bul= bulur ara= arar getir',
   config: 'config setting option preference env= setup= param constants= ayar',
   calc: 'calc comput sum= total count= average avg= min= max= distance score math number discount tax= measure= estimat hesap topla= toplam indirim',
   build: 'create make= build new= init generat construct factory spawn instantiat setup= olustur uret=',
@@ -50,7 +51,7 @@ const STEMS = {
   user: 'user account auth login logout session profile player customer person member kullanici oyuncu musteri',
   test: 'test= tests= spec= mock fixture bench'
 };
-const STEM = Object.entries(STEMS).flatMap(([k, s]) => s.split(' ').map(w => [k, w.replace('=', ''), w.endsWith('=')]));
+const STEM = Object.entries(STEMS).flatMap(([k, s]) => s.split(' ').map(w => [k, w.replace(/[=~]/, ''), w.endsWith('='), w.endsWith('~') ? .3 : 1]));
 const plainTR = s => s.replace(/[çğıöşüâîûÇĞİÖŞÜ]/g, c => 'cgiosuaiucgiosu'['çğıöşüâîûÇĞİÖŞÜ'.indexOf(c)]);
 const wordsIn = s => plainTR(s).replace(/([a-z\d])([A-Z])/g, '$1 $2').replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2').toLowerCase().split(/[^a-z]+/).filter(Boolean);
 
@@ -66,14 +67,15 @@ const TRACES = [
 ];
 
 function scoreWords(sc, why, text, weight, first = 1) { // ilk sözcük fiildir, daha çok sayılır
-  wordsIn(text).forEach((w, i) => { for (const [k, s, full] of STEM) if (full ? w === s : w.startsWith(s)) { const v = weight * (i ? 1 : first); sc[k] = (sc[k] || 0) + v; if (!why[k] || why[k][1] < v) why[k] = [w, v]; } });
+  wordsIn(text).forEach((w, i) => { for (const [k, s, full, part] of STEM) if (full ? w === s : w.startsWith(s)) { const v = weight * part * (i ? 1 : first); sc[k] = (sc[k] || 0) + v; if (!why[k] || why[k][1] < v) why[k] = [w, v]; } });
 }
 const best = sc => Object.entries(sc).sort((a, b) => b[1] - a[1])[0];
+const isClear = sc => { const [a, b] = Object.values(sc).sort((x, y) => y - x); return a >= 3 && a - (b || 0) >= .8; }; // tahmin belirgin mi
 const linesOf = f => f.rows ??= f.src.split('\n');
 
-/* sonuç: { kind, why } ; why: tahminin hangi ipucundan çıktığı */
+/* sonuç: { kind, why, sure } ; why: tahminin hangi ipucundan çıktığı, sure: ipucu yeterince belirgin mi */
 function symOfFn(f, deep = 0) {
-  if (f.sym) return f.sym; const sc = {}, why = {}, done = (kind, w) => f.sym = { kind, why: w };
+  if (f.sym) return f.sym; const sc = {}, why = {}, done = (kind, w, sure = true) => f.sym = { kind, why: w, sure };
   if (f.kind === 'top' || /^(main|Main|wmain|WinMain)$/.test(f.name)) return done('start', 'program buradan başlıyor');
   if (/(^|[/.])(tests?|specs?|__tests__)([/.]|$)/i.test(f.file.path)) sc.test = 6;
   if (f.kind === 'ctor') sc.build = 7; if (/^(get|prop)$/.test(f.kind)) sc.data = 5; if (/^on[A-Z]|^On[A-Z]|Handler$/.test(f.name)) sc.event = 6;
@@ -82,11 +84,11 @@ function symOfFn(f, deep = 0) {
   const outs = [...f.out.keys()].filter(x => !x.cb).length; if (outs >= 3) { sc.manage = (sc.manage || 0) + 4.5 + Math.min(5, (outs - 3) * 1.6); }
   const t = tally(f.body); if (t.loops) sc.list = (sc.list || 0) + 1.5;
   if (outs === 1 && !best(sc) && deep < 3) { const o = [...f.out.keys()].find(x => !x.cb), k = o !== f && symOfFn(o, deep + 1).kind; if (k && k !== 'tool') { sc[k] = 1; why[k] = [o.name, 0]; } } // tek iş yapan, yaptığı işin sembolünü alır
-  const b = best(sc); if (!b || b[1] < 1) return done('tool', 'belirgin bir ipucu bulunamadı');
-  return done(b[0], b[0] === 'manage' && !why.manage ? `${outs} başka parçayı çalıştırıyor` : why[b[0]] ? `“${why[b[0]][0]}” sözünden` : 'yapısından');
+  const b = best(sc); if (!b || b[1] < 1) return done('tool', 'belirgin bir ipucu bulunamadı', false);
+  return done(b[0], b[0] === 'manage' && !why.manage ? `${outs} başka parçayı çalıştırıyor` : why[b[0]] ? `“${why[b[0]][0]}” sözünden` : 'yapısından', isClear(sc));
 }
 function symOfMod(m) {
-  if (m.sym) return m.sym; const sc = {}, why = {}, done = (kind, w) => m.sym = { kind, why: w };
+  if (m.sym) return m.sym; const sc = {}, why = {}, done = (kind, w, sure = true) => m.sym = { kind, why: w, sure };
   if (m.main) return done('start', 'program buradan başlıyor');
   if (/(^|[/.])(tests?|specs?|__tests__)([/.]|$)/i.test(m.path)) return done('test', 'test klasöründe ya da adında test geçiyor');
   scoreWords(sc, why, noExt(baseOf(m.path)), 5, 1.2); scoreWords(sc, why, baseOf(m.dir || ''), 1.6); scoreWords(sc, why, (m.doc || '').slice(0, 120), .9);
@@ -94,6 +96,6 @@ function symOfMod(m) {
   for (const [k, n] of Object.entries(votes)) { sc[k] = (sc[k] || 0) + 4.5 * n / fs.length + Math.min(1.5, n * .3); why[k] ??= [`içindeki ${n} parça`, -1]; }
   if (!fs.length && m.types.length) { sc.data = (sc.data || 0) + 7; why.data ??= ['yalnız veri yapısı var', -1]; }
   if (m.out.size >= 4) { sc.manage = (sc.manage || 0) + 4 + Math.min(4, (m.out.size - 4) * .8); }
-  const b = best(sc); if (!b || b[1] < 1) return done('tool', 'belirgin bir ipucu bulunamadı');
-  return done(b[0], b[0] === 'manage' && !why.manage ? `${m.out.size} başka dosyayı kullanıyor` : why[b[0]] ? (why[b[0]][1] < 0 ? why[b[0]][0] : `“${why[b[0]][0]}” sözünden`) : 'yapısından');
+  const b = best(sc); if (!b || b[1] < 1) return done('tool', 'belirgin bir ipucu bulunamadı', false);
+  return done(b[0], b[0] === 'manage' && !why.manage ? `${m.out.size} başka dosyayı kullanıyor` : why[b[0]] ? (why[b[0]][1] < 0 ? why[b[0]][0] : `“${why[b[0]][0]}” sözünden`) : 'yapısından', isClear(sc));
 }
