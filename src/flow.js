@@ -59,9 +59,9 @@ function buildFlow(fn, opt) { // opt: {plain, open:Set, box(cls, html, lines) ->
       }
       case 'loop': return { t: 'frame', cls: 'loop', back: true, el: opt.frame('loop'), head: leaf('fhead loop', `${note(n)}<p>${linked(opt.plain ? X.loop(n) : X.raw(n.i, n.j), n.calls, n.fns, 130)}</p>`, { l1: n.l1, l2: n.l1 }), body: seq(n.body) };
       case 'group': return { t: 'frame', cls: 'group', el: opt.frame('group'), head: leaf('fhead group', `${note(n)}<p><b>${esc(n.tag)}</b> ${linked(X.range(n.a, n.b, false, n.fns), n.calls, n.fns)}</p>`, { l1: n.l1, l2: n.l1 }), body: seq(n.body) };
-      case 'switch': return { t: 'multi', head: hex(X.range(n.a, n.b, true) + (opt.plain ? ' hangisi?' : ''), n, true), rows: n.cases.map(c => ({ tag: leaf('tag' + (c.labels.includes(null) ? ' else' : ''), esc(cut(c.labels.map(l => l ? X.range(l[0], l[1]) : 'Hiçbiri değilse').join(' veya '), 90)), { l1: c.l1, l2: c.l1 }), body: seq(c.body), def: c.labels.includes(null) })) };
+      case 'switch': return { t: 'multi', head: hex(opt.plain ? X.pick(n) : X.range(n.a, n.b, true) || 'Hangisi doğru?', n, true), rows: n.cases.map(c => ({ tag: leaf('tag' + (c.labels.includes(null) ? ' else' : ''), esc(cut(c.labels.map(l => X.label(n, l)).join(' veya '), 90)), { l1: c.l1, l2: c.l1 }), body: seq(c.body), def: c.labels.includes(null) })) };
       case 'try': {
-        const out = [{ t: 'try', el: opt.frame('try'), head: leaf('fhead try', `${note(n)}<p>Dene</p>`, { l1: n.l1, l2: n.l1 }), body: seq(n.body), catches: n.catches.map(c => ({ t: 'frame', cls: 'catch', el: opt.frame('catch'), head: leaf('fhead catch', `<p>Hata olursa${c.b > c.a ? ` <b>${esc(cut(X.raw(c.a, c.b), 40))}</b>` : ''}</p>`, { l1: c.l1, l2: c.l1 }), body: seq(c.body) })) }];
+        const out = [{ t: 'try', el: opt.frame('try'), head: leaf('fhead try', `${note(n)}<p>Dene</p>`, { l1: n.l1, l2: n.l1 }), body: seq(n.body), catches: n.catches.map(c => ({ t: 'frame', cls: 'catch', el: opt.frame('catch'), head: leaf('fhead catch', `<p>Hata olursa${c.b > c.a ? ` <b>${esc(cut(X.caught(c), 40))}</b>` : ''}</p>`, { l1: c.l1, l2: c.l1 }), body: seq(c.body) })) }];
         if (n.fin) out.push({ t: 'frame', cls: 'group', el: opt.frame('group'), head: leaf('fhead group', '<p>Hata olsa da olmasa da</p>', { l1: n.finL, l2: n.finL }), body: seq(n.fin) });
         return out;
       }

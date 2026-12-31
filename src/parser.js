@@ -1,8 +1,10 @@
-/* Kod okuyucu: JS/TS, C#, Java, C ve C++ kaynaklarını parçalara, fonksiyonlara ve adımlara ayırır.
-   Tam bir derleyici değildir; süslü parantezli dillerin ortak yapısını okur ve bozuk kodda da durmaz. */
+/* Kod okuyucu: kaynakları parçalara, fonksiyonlara ve adımlara ayırır.
+   Tam bir derleyici değildir; süslü parantezli dillerin ortak yapısını okur ve bozuk kodda da durmaz.
+   Python, Go ve PHP'ye özel yanlar langs.js dosyasındadır. */
 const LANG = {
   js: { js: 1, jsx: 1 }, ts: { js: 1, ts: 1 }, tsx: { js: 1, ts: 1, jsx: 1 },
-  cs: { cs: 1, pp: 1 }, java: { java: 1 }, c: { cpp: 1, pp: 1 }, cpp: { cpp: 1, pp: 1 }
+  cs: { cs: 1, pp: 1 }, java: { java: 1 }, c: { cpp: 1, pp: 1 }, cpp: { cpp: 1, pp: 1 },
+  py: { py: 1 }, go: { go: 1 }, php: { php: 1 }
 };
 const words = s => new Set(s.split(' '));
 const KW = words('if for while do switch case default return throw try catch finally else break continue goto new delete typeof instanceof in of is as void sizeof alignof using lock fixed function class struct enum interface namespace import export await async yield var let const static typename template operator checked unchecked foreach decltype noexcept static_assert super this base when where auto int float double char bool long short unsigned signed string byte public private protected internal');
@@ -24,11 +26,13 @@ const PUNCT_RE = />>>=|<<=|>>=|\.\.\.|===|!==|\*\*=|&&=|\|\|=|\?\?=|<=>|=>|->\*?
 function lineOf(LS, pos) { let a = 0, b = LS.length - 1; while (a < b) { const m = (a + b + 1) >> 1; LS[m] <= pos ? a = m : b = m - 1; } return a + 1; }
 
 function lex(src, lg) {
-  const T = [], C = [], inc = [], n = src.length, LS = [0];
+  let T = [], join = false, page = !!lg.php; // join: Python'da \ ile süren satır; page: PHP'de <?php ?> dışındaki sayfa metni
+  const C = [], inc = [], n = src.length, LS = [0], PUNCT = lg.py ? PUNCT_PY : lg.go ? PUNCT_GO : lg.php ? PUNCT_PHP : PUNCT_RE, IDENT = lg.php ? ID_PHP : ID_RE;
   for (let i = src.indexOf('\n'); i >= 0; i = src.indexOf('\n', i + 1)) LS.push(i + 1);
-  let p = 0, li = 0;
+  let p = 0, li = 0; const over = new Map; // PHP'de #[...] satırları: açıklama onların üstündedir
   const ln = pos => { while (li + 1 < LS.length && LS[li + 1] <= pos) li++; return li + 1; };
-  const push = (t, s, e, v) => T.push({ t, v: v ?? src.slice(s, e), s, e, l: ln(s) });
+  const push = (t, s, e, v) => { T.push({ t, v: v ?? src.slice(s, e), s, e, l: ln(s) }); if (join) { T[T.length - 1].j = true; join = false; } };
+  const at = (re, pos) => { re.lastIndex = pos; return re.exec(src); };
   const operand = () => { // önceki parça bir değerle mi bitti?
     const a = T[T.length - 1]; if (!a) return false;
     if (a.t === 'p') return a.v === ')' || a.v === ']' || a.v === '}' || a.v === '++' || a.v === '--';
@@ -108,13 +112,28 @@ function lex(src, lg) {
     else if (m[1] === 'if' && /^0\b/.test(m[2])) skipPP(true);
     else if (/^el/.test(m[1])) skipPP(false);
   };
+  const html = () => { // PHP etiketine kadarki sayfa metni tek parçadır
+    const m = /<\?(php\b|=|(?!xml)(?=\s))/gi; m.lastIndex = p; const r = m.exec(src), e = r ? r.index : n, x = src.slice(p, e), a = x.search(/\S/);
+    if (a >= 0) { const z = p + x.trimEnd().length; push('html', p + a, z); push('p', z, z, ';'); } p = r ? e + r[0].length : n; if (r?.[1] === '=') push('id', e, p, 'echo'); page = false;
+  };
   function run(inner) {
     let d = 0;
     while (p < n) {
+      if (page) { html(); continue; }
       const c = src[p], c2 = src[p + 1];
       if (c === ' ' || c === '\n' || c === '\t' || c === '\r' || c === '\uFEFF' || c === '\u00a0') { p++; continue; }
-      if (c === '/' && c2 === '/') { const s = p; const e = src.indexOf('\n', p); p = e < 0 ? n : e; comment(s, p); continue; }
-      if (c === '/' && c2 === '*') { const s = p; const e = src.indexOf('*/', p + 2); p = e < 0 ? n : e + 2; comment(s, p); continue; }
+      if (lg.php) {
+        if (c === '?' && c2 === '>') { push('p', p, p + 2, ';'); p += 2; page = true; continue; }
+        if (c === '#' && c2 === '[') { const l = ln(p); p = endAttr(src, p); over.set(lineOf(LS, p - 1), l); continue; } if (c === '@') { p++; continue; }
+        if (c === '"' || c === "'" || c === '`') { const s = p; p = endPhpStr(src, p); push('str', s, p); continue; }
+        const h = c === '<' && c2 === '<' && at(HEREDOC, p); if (h) { const s = p, m = new RegExp('^[ \\t]*' + h[2] + '\\b', 'm').exec(src.slice(p + h[0].length)); p = m ? p + h[0].length + m.index + m[0].length : n; push('str', s, p); continue; }
+      }
+      if (lg.py) {
+        if (c === '\\') { p++; join = true; continue; }
+        if (at(PY_STR, p)) { const s = p; p = endPyStr(src, p); push('str', s, p); continue; }
+      }
+      if (c === '#' && (lg.py || lg.php) || c === '/' && c2 === '/' && !lg.py) { const s = p; let e = src.indexOf('\n', p); if (e < 0) e = n; if (lg.php) { const q = src.indexOf('?>', p); if (q >= 0 && q < e) e = q; } p = e; comment(s, p); continue; }
+      if (c === '/' && c2 === '*' && !lg.py) { const s = p; const e = src.indexOf('*/', p + 2); p = e < 0 ? n : e + 2; comment(s, p); continue; }
       if (c === '#') {
         if (lg.pp && lineStart(p)) { directive(); continue; }
         if (lg.js) { if (c2 === '!' && p < 2) { const e = src.indexOf('\n'); p = e < 0 ? n : e; continue; } const m = /#[\w$]+/y; m.lastIndex = p; const r = m.exec(src); if (r) { push('id', p, p + r[0].length); p += r[0].length; continue; } }
@@ -125,6 +144,7 @@ function lex(src, lg) {
         push('str', s, p); continue;
       }
       if (c === '`' && lg.js) { template(); continue; }
+      if (c === '`' && lg.go) { const s = p, e = src.indexOf('`', p + 1); p = e < 0 ? n : e + 1; push('str', s, p); continue; }
       if (lg.cs && (c === '$' || c === '@')) {
         const m = /[$@]+(?=")/y; m.lastIndex = p; const r = m.exec(src);
         if (r) { const s = p; p += r[0].length; if (src.startsWith('"""', p)) raw3(); else csStr(r[0].includes('@'), r[0].includes('$')); push('str', s, p); continue; }
@@ -139,8 +159,8 @@ function lex(src, lg) {
         }
       }
       if (c >= '0' && c <= '9' || c === '.' && c2 >= '0' && c2 <= '9') { NUM_RE.lastIndex = p; const r = NUM_RE.exec(src); push('num', p, p + r[0].length); p += r[0].length; continue; }
-      ID_RE.lastIndex = p; const w = ID_RE.exec(src);
-      if (w) { push('id', p, p + w[0].length); p += w[0].length; continue; }
+      const w = at(IDENT, p);
+      if (w) { const q = w[0].lastIndexOf('\\'); push('id', p, p + w[0].length, lg.php && q >= 0 ? w[0].slice(q + 1) : undefined); if (lg.php) T[T.length - 1].q = w[0]; p += w[0].length; continue; }
       if (lg.js && c === '/' && !operand()) {
         const s = p; let q = p + 1, cl = false;
         while (q < n && src[q] !== '\n') { const x = src[q]; if (x === '\\') { q += 2; continue; } if (x === '[') cl = true; else if (x === ']') cl = false; else if (x === '/' && !cl) break; q++; }
@@ -148,10 +168,11 @@ function lex(src, lg) {
       }
       if (lg.jsx && c === '<' && /[A-Za-z_>]/.test(c2 || '') && !operand() && !/^<\w+\s*(,|extends\s)/.test(src.slice(p, p + 60))) { jsx(0); continue; }
       if (inner) { if (c === '{') d++; else if (c === '}') { if (!d) return; d--; } }
-      PUNCT_RE.lastIndex = p; const r = PUNCT_RE.exec(src)[0]; push('p', p, p + r.length); p += r.length;
+      const r = at(PUNCT, p)[0]; push('p', p, p + r.length); p += r.length;
     }
   }
   while (p < n) run(false);
+  T = shape(lg, T, src, LS);
   const M = new Int32Array(T.length).fill(-1), st = [], PAIR = { ')': '(', ']': '[', '}': '{', '}$': '${' };
   T.forEach((t, i) => {
     if (t.t === 'jsx') { st.push(i); return; }
@@ -165,23 +186,25 @@ function lex(src, lg) {
       if (o !== '{' && o !== '${' && (u.v === '{' || u.v === '${')) break;
     }
   });
-  return { T, M, C, inc, LS, src };
+  return { T, M, C, inc, LS, src, over };
 }
 
 /* Yorumları okunur bir cümleye çevir; lisans, araç notu ve kapatılmış kodu ele. */
 function cleanComment(s) {
-  let t = s.replace(/^\s*\/\*+!?|\*+\/\s*$/g, '').split('\n').map(l => l.replace(/^\s*(\/\/+[!<]?|\*+)\s?/, '').trim());
-  const at = t.findIndex(l => /^[@\\](param|returns?|throws?|example|see|type|author|since|version)/i.test(l)); if (at >= 0) t = t.slice(0, at);
+  let t = s.replace(/^\s*\/\*+!?|\*+\/\s*$/g, '').split('\n').map(l => l.replace(/^\s*(\/\/+[!<]?|\*+|#+)\s?/, '').trim()).filter(l => !/^(!\/|go:\w|\+build\b|nolint|noqa|type: ignore|pylint:|mypy:|fmt: |-\*-|vim?:|phpcs|phpstan-|psalm-|@phpstan-|@psalm-)/.test(l));
+  const at = t.findIndex(l => /^[@\\](param|returns?|throws?|example|see|type|author|since|version|var|template)/i.test(l)); if (at >= 0) t = t.slice(0, at);
+  if (/copyright|licen[sc]e|spdx|code generated by/i.test(t.join(' '))) return ''; // lisans başlığı dosyayı anlatmaz
+  const tag = l => /^@(?!(brief|summary|desc|description|file|fileoverview|overview)\b)[a-z]/i.test(l), first = t.findIndex(l => l && !tag(l)), end = t.findIndex((l, i) => i > first && tag(l)); t = first < 0 ? [] : t.slice(first, end < 0 ? t.length : end); // @api, @package gibi işaretler anlatım değildir
   t = t.filter(l => !/^[-=*_#~/\s]{3,}$/.test(l)).map(l => l.replace(/^[@\\](brief|summary|description|file|fileoverview)\s*/i, '').replace(/^[-=*#]{2,}\s*|\s*[-=*#]{2,}$/g, ''));
-  const r = t.join(' ').replace(/<\/?(summary|remarks|para|param|returns?|see|seealso|c|code|value|example|exception|inheritdoc|typeparam|p|b|i|em|strong|br|ul|ol|li|pre|tt|a)\b[^>]*>/gi, ' ').replace(/\{@\w+\s+([^}]+)\}/g, '$1').replace(/\s+/g, ' ').trim();
-  if (!r || /copyright|licen[sc]e|spdx|eslint|prettier|@ts-|istanbul|auto-?generated|<auto-|#(end)?region|noinspection|pragma/i.test(r)) return '';
-  if (/[;{}]$/.test(r) || /^(if|for|while|return|const|let|var)\b.*[({=]/.test(r)) return '';
+  const r = t.join(' ').replace(/<\/?(summary|remarks|para|param|returns?|see|seealso|c|code|value|example|exception|inheritdoc|typeparam|p|b|i|em|strong|br|ul|ol|li|pre|tt|a)\b[^>]*>/gi, ' ').replace(/\{?@inheritdoc\}?/gi, '').replace(/\{@\w+\s+([^}]+)\}/g, '$1').replace(/\s+/g, ' ').trim();
+  if (!r || /eslint|prettier|@ts-|istanbul|auto-?generated|<auto-|#(end)?region|noinspection|pragma/i.test(r)) return '';
+  if (/[;{}]$/.test(r) || /^(if|for|while|return|const|let|var)\b.*[({=]/.test(r) || /^\s*#/.test(s) && /^[\w.[\]]+ ?=|^[\w.]+\([^)]*\)$/.test(r)) return '';
   return r;
 }
 
 function parse(path, src, lang) {
   const lg = LANG[lang], X = lex(src, lg), { T, M, C, LS } = X, N = T.length;
-  const { js, ts, cs, java, cpp } = lg, fns = [], types = [], ids = new Set, vt = new Map;
+  const { js, ts, cs, java, cpp, py, go, php } = lg, fns = [], types = [], ids = new Set, vt = new Map, KW = kwOf(lg), DOT = dotOf(lg), file = { imports: [], inc: [] };
   const V = k => { const t = T[k]; return t && (t.t === 'p' || t.t === 'id') ? t.v : ''; };
   const id = k => T[k]?.t === 'id';
   const isOpen = k => M[k] > k || (T[k].t === 'p' && (T[k].v === '(' || T[k].v === '{' || T[k].v === '['));
@@ -196,25 +219,26 @@ function parse(path, src, lang) {
   const docs = new Map; let run = null;
   for (const c of C) {
     if (!c.own) { run = null; continue; }
-    const line = src.startsWith('//', c.s);
+    const line = src.startsWith('//', c.s) || src[c.s] === '#';
     if (line && run && run.l2 === c.l1 - 1) { run.raw += '\n' + src.slice(c.s, c.e); docs.delete(run.l2); run.l2 = c.l2; } else run = { l1: c.l1, l2: c.l2, raw: src.slice(c.s, c.e) };
     docs.set(run.l2, run); if (!line) run = null;
   }
-  const docAt = k => { const d = docs.get(L1(k) - 1); return d ? cleanComment(d.raw) : ''; };
+  const docAt = k => { let l = L1(k) - 1; while (X.over.has(l)) l = X.over.get(l) - 1; const d = docs.get(l); return d ? cleanComment(d.raw) : ''; };
 
   for (let k = 0; k < N; k++) {
     if (T[k].t === 'jsx') { ids.add(T[k].v.split('.').pop()); continue; }
     if (T[k].t !== 'id') continue;
     const v = T[k].v; ids.add(v);
-    if (/^[A-Z]/.test(v)) {
+    if (/^[A-Z]/.test(v) && !(py || go || php)) {
       if (js) { if (V(k - 1) === ':' && id(k - 2)) vt.set(V(k - 2), v); else if (V(k - 1) === 'new' && V(k - 2) === '=' && id(k - 3)) vt.set(V(k - 3), v); }
       else { let q = k + 1; while (V(q) === '*' || V(q) === '&' || V(q) === '?' || V(q) === '>') q++; if (id(q) && !KW.has(V(q)) && [';', '=', ',', ')', '{', '(', ':'].includes(V(q + 1))) vt.set(V(q), v); if (V(k - 1) === 'new' && V(k - 2) === '=' && id(k - 3)) vt.set(V(k - 3), v); }
     }
   }
 
   const mk = (o, ctx) => {
-    const f = { name: o.name, cls: o.cls ?? ctx.cls?.name ?? '', cb: !!o.cb, iife: !!o.iife, prop: !!o.prop, kind: o.kind || '', params: o.po != null ? params(o.po, o.pc) : [], s: o.start, e: o.end, l1: L1(o.start), l2: L2(o.end), body: [], calls: [], refs: new Set, locals: new Set, parent: ctx.fn || null, doc: o.doc ?? docAt(o.docAt ?? o.start), async: V(o.start) === 'async' };
-    if (o.po != null) js ? binds(o.po + 1, o.pc, f.locals) : f.params.forEach(x => f.locals.add(x));
+    const f = { name: o.name, cls: o.cls ?? ctx.cls?.name ?? '', cb: !!o.cb, iife: !!o.iife, prop: !!o.prop, kind: o.kind || '', params: o.po != null ? params(o.po, o.pc) : [], s: o.start, e: o.end, l1: L1(o.start), l2: L2(o.end), body: [], calls: [], refs: new Set, locals: new Set, parent: ctx.fn || null, doc: o.doc ?? docAt(o.docAt ?? o.start), async: o.async ?? V(o.start) === 'async', self: o.self || '' };
+    if (f.self && f.params[0] === f.self) f.params.shift();
+    if (o.po != null) js ? binds(o.po + 1, o.pc, f.locals) : php || f.params.forEach(x => f.locals.add(x)); // PHP'de $ad ile ad() karışmaz
     fns.push(f);
     const c = { kind: 'fn', fn: f, cls: ctx.cls };
     if (o.bo != null) f.body = list(o.bo + 1, o.be, c);
@@ -235,7 +259,7 @@ function parse(path, src, lang) {
     let k = i;
     while (k < end) {
       const v = V(k); if (v === ';') break;
-      if (k > i) { if (js && asi(k)) break; if (v === 'else') break; }
+      if (k > i) { if (js && asi(k)) break; if (v === 'else' && !py) break; }
       if (comma) { if (v === ',') break; if (v === '<') { const q = angles(k); if (q > 0) { k = q; continue; } } }
       k = skip(k, end);
     }
@@ -265,6 +289,7 @@ function parse(path, src, lang) {
     return q;
   }
   function params(a, b) {
+    if (rules) return rules.params(a, b).filter(Boolean).slice(0, 12);
     const r = []; let k = a + 1, s = k;
     const flush = e => {
       if (e <= s) return; let z = s;
@@ -300,9 +325,9 @@ function parse(path, src, lang) {
     const out = { fns: [], calls: [] }, own = ctx.fn || top; let k = a;
     // tanımlanan ad kullanım sayılmaz: const topla = ... "topla"yı çağırmaz
     let lhs = a; if (js && ['const', 'let', 'var'].includes(V(a))) { lhs = a + 1; while (lhs < b && V(lhs) !== '=') lhs = skip(lhs, b); binds(a + 1, b, own.locals); }
-    const add = o => { const f = literal(o, a, ctx, hint); out.fns.push(f); k = o.end; };
+    const add = o => { const f = literal(o, a, ctx, hint); out.fns.push(f); return k = o.end; }; rules?.note(a, b, own);
     while (k < b) {
-      const t = T[k], v = V(k);
+      const t = T[k], v = V(k); if (rules) { const z = rules.look(k, a, b, own, out, add, ctx); if (z) { k = z; continue; } }
       if (js && t.t === 'id' && v === 'function' && V(k - 1) !== '.') {
         let q = k + 1, name = ''; if (V(q) === '*') q++; if (id(q)) name = V(q++); if (V(q) === '<') { const z = angles(q); if (z > 0) q = z; }
         if (V(q) === '(') { const pc = close(q, b); let bo = pc + 1; if (V(bo) === ':') bo = skipType(bo + 1, b, '{'); if (V(bo) === '{') { const be = close(bo, b); add({ name, start: V(k - 1) === 'async' ? k - 1 : k, po: q, pc, bo, be, end: Math.min(b, be + 1) }); continue; } }
@@ -339,27 +364,31 @@ function parse(path, src, lang) {
         if (V(q) === '{' && M[q] > 0) { add({ start: k, po, pc, bo: q, be: M[q], end: M[q] + 1 }); continue; }
       }
       if (t.t === 'jsx') { if (/^[A-Z]/.test(t.v)) { const c = { name: t.v.split('.').pop(), recv: '', jsx: 1 }; out.calls.push(c); own.calls.push(c); } k++; continue; }
-      if (t.t === 'id' && (!KW.has(v) || V(k - 1) === '.')) {
-        let q = k + 1; if (V(q) === '<' && !(js && !ts)) { const z = angles(q, true); if (z > 0 && V(z) === '(') q = z; }
+      if (t.t === 'id' && (!KW.has(v) || (rules ? DOT.has(V(k - 1)) : V(k - 1) === '.'))) {
+        let q = k + 1; if (V(q) === '<' && !(js && !ts) && !rules) { const z = angles(q, true); if (z > 0 && V(z) === '(') q = z; }
         const nw = V(k - 1) === 'new';
-        if (V(q) === '(' || nw) { const c = { name: v, recv: receiver(k), nw }; out.calls.push(c); own.calls.push(c); }
-        else if (k >= lhs && V(k + 1) !== '=' && !(V(k + 1) === ':' && (V(k - 1) === '{' || V(k - 1) === ',')) && (!['.', '->', '::', '?.'].includes(V(k - 1)) || V(k - 2) === 'this')) own.refs.add(v);
+        if (V(q) === '(' || nw) { const c = { name: v, recv: receiver(k), nw }; if (rules) { let z = k; while (V(z - 1) === '.' && id(z - 2)) z -= 2; if (z < k) c.root = V(z); callAt.set(k, c); if (c.recv === '?' && V(k - 2) === ')') c.via = callAt.get(M[k - 2] - 1); if (v[0] === '$') { c.name = plain(v); c.dyn = true; } } out.calls.push(c); own.calls.push(c); }
+        else if (php) { }
+        else if (k >= lhs && V(k + 1) !== '=' && !(V(k + 1) === ':' && (V(k - 1) === '{' || V(k - 1) === ',')) && (!['.', '->', '::', '?.'].includes(V(k - 1)) || (py ? /^(self|cls)$/.test(V(k - 2)) : V(k - 2) === 'this'))) own.refs.add(v);
       }
       k++;
     }
     return out;
   }
-  const DOT = words('. -> :: ?.');
+  const callAt = new Map; // zincirler için: sepet().ekle() içindeki ekle, sepet()'in verdiği nesnenindir
+  const plain = s => php ? s.replace(/\$/g, '') : s, ME = py ? words('self cls') : php ? words('$this self static') : words('this');
   function receiver(k) {
     if (!DOT.has(V(k - 1))) return '';
-    const p = k - 2; if (id(p)) return V(p); if (V(p) === ')' && id(M[p] - 1) && V(M[p] - 2) === 'new') return V(M[p] - 1); return '?';
+    const p = k - 2; if (id(p)) return rules && ME.has(V(p)) && V(p - 1) !== '.' ? 'this' : php && V(p) === 'parent' ? 'super' : V(p); if (py && V(p) === ')' && V(M[p] - 1) === 'super') return 'super'; if (php && V(p) === ')' && V(M[p] + 1) === 'new') return V(M[p] + 2); if (V(p) === ')' && id(M[p] - 1) && V(M[p] - 2) === 'new') return V(M[p] - 1); return '?';
   }
-  const chain = k => id(k) ? (DOT.has(V(k - 1)) && id(k - 2) && V(k - 2) !== 'this' ? V(k - 2) + '.' + V(k) : V(k)) : '';
+  const chain = k => id(k) ? plain(DOT.has(V(k - 1)) && id(k - 2) && !ME.has(V(k - 2)) ? V(k - 2) + '.' + V(k) : V(k)) : '';
   function literal(o, a, ctx, hint) {
     const s = o.start, pv = V(s - 1); let name = o.name, cb = false, iife = false, cls;
     if (o.own) return mk({ ...o, name, prop: true }, ctx); let prop = pv === ':';
     if (hint && hint.eq === s - 1) name = hint.name;
-    else if (pv === '=' || pv === '??=' || pv === '||=') {
+    else if (go && (pv === 'go' || pv === 'defer')) { iife = true; name = pv === 'go' ? 'arka planda çalışan iş' : 'çıkarken çalışan iş'; }
+    else if (php && pv === '=>') { prop = true; name = T[s - 2]?.t === 'p' ? 'adsız fonksiyon' : plain(T[s - 2].v.replace(/^['"]|['"]$/g, '')); }
+    else if (pv === '=' || pv === ':=' || pv === '??=' || pv === '||=') {
       const z = s - 2; let d = declName(z, a);
       if (!d && id(z)) { if (V(z - 2) === 'prototype') { d = V(z); cls = V(z - 4); } else if (V(z) === 'exports') d = o.name || 'dışa verilen fonksiyon'; else if (V(z - 2) === 'exports') { d = V(z); prop = true; } else d = chain(z); }
       name = d || name || 'adsız fonksiyon';
@@ -387,6 +416,7 @@ function parse(path, src, lang) {
   const afterSemi = (k, end) => k < end && V(k) === ';' ? k + 1 : k;
 
   function stmt(i, end, ctx, start) {
+    if (rules) return rules.stmt(i, end, ctx, start);
     const t = T[i], v = V(i), inFn = ctx.kind === 'fn' || ctx.kind === 'file';
     if (t.t === 'p') {
       if (v === '{') { const e = close(i, end); if (ctx.kind === 'class') { mk({ name: 'başlangıç bloğu', start: i, bo: i, be: e, end: e + 1 }, ctx); return { i: e + 1 }; } return { n: list(i + 1, e, ctx), i: e + 1 }; }
@@ -455,36 +485,39 @@ function parse(path, src, lang) {
     const v = V(i), po = V(i + 1) === '(' ? i + 1 : -1;
     if (v === 'if') {
       let o = i + 1; while (o < end && V(o) !== '(') { if (!id(o) && V(o) !== '!') return null; o++; }
-      if (V(o) !== '(') return null; const c = close(o, end), n = base('if', i, c + 1); Object.assign(n, { a: o + 1, b: c }, scan(o + 1, c, ctx));
+      if (V(o) !== '(') return null; const c = close(o, end), n = base('if', i, c + 1), pre = go ? before(o + 1, c, n, ctx) : null; Object.assign(n, { a: pre ? pre.j + 1 : o + 1, b: c }, scan(pre ? pre.j + 1 : o + 1, c, ctx));
       let r = sub(c + 1, end, ctx); n.then = r.n; n.els = null; if (V(r.i) === ';' && V(r.i + 1) === 'else') r.i++;
-      if (V(r.i) === 'else' && r.i < end) { r = sub(r.i + 1, end, ctx); n.els = r.n; } n.l2 = L2(Math.min(r.i, end)); return { n, i: r.i };
+      if (V(r.i) === 'else' && r.i < end) { r = sub(r.i + 1, end, ctx); n.els = r.n; } n.l2 = L2(Math.min(r.i, end)); return { n: pre ? [pre, n] : n, i: r.i };
     }
     if (v === 'for' || v === 'foreach' || v === 'while' || v === 'await' && (V(i + 1) === 'foreach' || V(i + 1) === 'for')) {
       let o = i + 1; if (id(o)) o++; if (V(o) !== '(') return null; const c = close(o, end), n = base('loop', i, c + 1); Object.assign(n, { a: o + 1, b: c }, scan(o + 1, c, ctx));
-      n.kind = v === 'while' ? 'while' : 'for'; const r = sub(c + 1, end, { ...ctx, cb: false, loop: true }); n.body = r.n; n.l2 = L2(Math.min(r.i, end)); return { n, i: r.i };
+      n.kind = v === 'while' || go && !has(o + 1, c, 'range') && !has(o + 1, c, ';') ? 'while' : 'for'; let r = sub(c + 1, end, { ...ctx, cb: false, loop: true }); n.body = r.n; n.l2 = L2(Math.min(r.i, end));
+      if (py && V(r.i) === 'else' && r.i < end) { const g = base('group', r.i, r.i + 1); g.a = g.b = r.i; g.tag = 'Yarıda kesilmediyse'; r = sub(r.i + 1, end, ctx); g.body = r.n; g.l2 = L2(Math.min(r.i, end)); return { n: [n, g], i: r.i }; }
+      return { n, i: r.i };
     }
     if (v === 'do') {
       const n = base('loop', i, i + 1); n.kind = 'do'; const r = sub(i + 1, end, { ...ctx, cb: false }); n.body = r.n; let k = r.i; n.a = n.b = k;
       if (V(k) === 'while' && V(k + 1) === '(') { const c = close(k + 1, end); n.a = k + 2; n.b = c; Object.assign(n, scan(k + 2, c, ctx)); k = afterSemi(c + 1, end); } n.l2 = L2(Math.min(k, end)); return { n, i: k };
     }
-    if (v === 'switch' && po > 0) {
-      const c = close(po, end), n = base('switch', i, c + 1); if (V(c + 1) !== '{') return null; Object.assign(n, { a: po + 1, b: c, cases: [] }, scan(po + 1, c, ctx));
+    if ((v === 'switch' || v === 'select') && po > 0) {
+      const c = close(po, end), n = base('switch', i, c + 1); if (V(c + 1) !== '{') return null; const pre = go ? before(po + 1, c, n, ctx) : null; Object.assign(n, { a: pre ? pre.j + 1 : po + 1, b: c, cases: [], sel: v === 'select' }, scan(pre ? pre.j + 1 : po + 1, c, ctx)); if (go && V(n.a + 1) === ':=') n.a += 2;
       const e = close(c + 1, end); let k = c + 2, cur = null; const at = q => V(q) === 'case' || V(q) === 'default' && (V(q + 1) === ':' || V(q + 1) === '->'), cx = { ...ctx, sw: true };
       while (k < e) {
         if (at(k)) {
-          let q = k + 1; const def = V(k) === 'default'; while (q < e && V(q) !== ':' && V(q) !== '->') q = skip(q, e);
-          if (!cur || cur.body.length || cur.closed) { cur = { labels: [], body: [], l1: L1(k), l2: L1(k) }; n.cases.push(cur); }
+          let q = k + 1; const def = V(k) === 'default' || py && V(q) === '_' && V(q + 1) === ':'; while (q < e && V(q) !== ':' && V(q) !== '->') q = skip(q, e); if (rules && q > k + 1) scan(k + 1, q, ctx);
+          if (!cur || cur.body.length || cur.closed || go || py) { cur = { labels: [], body: [], l1: L1(k), l2: L1(k) }; n.cases.push(cur); }
           cur.labels.push(def ? null : [k + 1, q]); const arrow = V(q) === '->'; k = q + 1; if (arrow) { const r = sub(k, e, cx); cur.body = r.n; cur.closed = true; k = r.i; } continue;
         }
         const r = stmt(k, e, cx, k); if (cur && r.n) { cur.body.push(...[].concat(r.n)); } k = Math.max(r.i, k + 1); if (cur) { cur.l2 = L2(Math.min(k, e)); cur.closed = true; }
       }
-      for (const s of n.cases) if (s.body[s.body.length - 1]?.k === 'break') s.body.pop();
-      n.l2 = L2(Math.min(e + 1, end)); return { n, i: e + 1 };
+      if (!py) for (const s of n.cases) if (s.body[s.body.length - 1]?.k === 'break') s.body.pop();
+      n.l2 = L2(Math.min(e + 1, end)); return { n: pre ? [pre, n] : n, i: e + 1 };
     }
     if (v === 'try' && (V(i + 1) === '{' || po > 0)) {
       const n = base('try', i, i + 1); let k = i + 1; if (po > 0) { const c = close(po, end); Object.assign(n, scan(po + 1, c, ctx)); k = c + 1; }
       let r = sub(k, end, ctx); n.body = r.n; n.catches = []; k = r.i;
       while (k < end && V(k) === 'catch') { const q = { a: k, b: k, l1: L1(k) }; k++; if (V(k) === '(') { const c = close(k, end); q.a = k + 1; q.b = c; k = c + 1; } if (V(k) === 'when') k = skip(k + 1, end); r = sub(k, end, ctx); q.body = r.n; k = r.i; q.l2 = L2(Math.min(k, end)); n.catches.push(q); }
+      if (py && V(k) === 'else' && k < end) { const g = base('group', k, k + 1); g.a = g.b = k; g.tag = 'Hata çıkmadıysa'; r = sub(k + 1, end, ctx); g.body = r.n; k = r.i; g.l2 = L2(Math.min(k, end)); n.body.push(g); }
       if (V(k) === 'finally' && k < end) { r = sub(k + 1, end, ctx); n.fin = r.n; n.finL = L1(k); k = r.i; } n.l2 = L2(Math.min(k, end)); return { n, i: k };
     }
     if (v === 'return' || v === 'throw' || v === 'co_return') {
@@ -493,17 +526,22 @@ function parse(path, src, lang) {
     }
     if (v === 'break' || v === 'continue' || v === 'goto') { const e = simpleEnd(i, end), n = base(v, i, Math.max(e, i + 1)); n.sw = !!ctx.sw && !ctx.loop; return { n, i: afterSemi(e, end) }; }
     if (v === 'yield' && V(i + 1) === 'break') { const e = simpleEnd(i, end), n = base('return', i, i + 1); n.a = i + 1; return { n, i: afterSemi(e, end) }; }
-    if ((v === 'lock' || v === 'fixed' || v === 'synchronized') && po > 0) { const c = close(po, end), n = base('group', i, c + 1); Object.assign(n, { a: po + 1, b: c, tag: v === 'fixed' ? 'sabitle' : 'kilitle' }, scan(po + 1, c, ctx)); const r = sub(c + 1, end, ctx); n.body = r.n; n.l2 = L2(r.i); return { n, i: r.i }; }
+    if ((v === 'lock' || v === 'fixed' || v === 'synchronized' || v === 'with') && po > 0) { const c = close(po, end), n = base('group', i, c + 1); Object.assign(n, { a: po + 1, b: c, tag: v === 'with' ? 'kullan ve kapat' : v === 'fixed' ? 'sabitle' : 'kilitle' }, scan(po + 1, c, ctx)); const r = sub(c + 1, end, ctx); n.body = r.n; n.l2 = L2(r.i); return { n, i: r.i }; }
     if ((v === 'unsafe' || v === 'checked' || v === 'unchecked') && V(i + 1) === '{') { const r = sub(i + 1, end, ctx); return { n: r.n, i: r.i }; }
     if (v === 'else') return { i: i + 1 };
     return null;
+  }
+
+  const has = (a, b, v) => { for (let k = a; k < b; k = skip(k, b)) if (V(k) === v) return k; return 0; };
+  function before(a, b, n, ctx) { // Go: "if x := f(); x > 0" içindeki ilk deyim ayrı bir adımdır
+    const s = has(a, b, ';'); if (!s || s === a) return null; const p = base('step', a, s); Object.assign(p, { doc: n.doc, gap: n.gap }, scan(a, s, ctx)); n.doc = ''; n.gap = false; return p;
   }
 
   function memberNames(a, b, ty) { for (let k = a; k < b; k = skip(k, b)) if (id(k) && (k === a || [',', ';'].includes(V(k - 1)) || js && nl(k))) { if (V(k) === 'readonly') continue; ty.fields.push(V(k)); } }
   function typeDecl(i, end, ctx, start, hint) {
     let j = i, td = false; while (j < end && MOD_TYPE.has(V(j)) && id(j)) { if (V(j) === 'typedef') td = true; j++; }
     const kw = V(j), at = java && kw === '@' && V(j + 1) === 'interface'; if (at) j++;
-    const ok = kw === 'class' || at || (ts || java || cs) && (kw === 'interface' || kw === 'enum') || (cs || cpp) && kw === 'struct' || cpp && (kw === 'union' || kw === 'enum') || (cs || java) && kw === 'record' && id(j + 1);
+    const ok = kw === 'class' || at || (ts || java || cs || php) && (kw === 'interface' || kw === 'enum') || php && kw === 'trait' || (cs || cpp) && kw === 'struct' || cpp && (kw === 'union' || kw === 'enum') || (cs || java) && kw === 'record' && id(j + 1);
     if (!ok) return td ? { i: afterSemi(simpleEnd(j, end), end) } : null;
     if (js && ['(', '=', '.', ':', ',', ';', ')'].includes(V(j + 1))) return null;
     let k = j + 1; if ((kw === 'enum' || kw === 'record') && (V(k) === 'class' || V(k) === 'struct')) k++;
@@ -522,7 +560,7 @@ function parse(path, src, lang) {
     const e = close(q, end); let nx = e + 1; ty.l2 = L2(Math.min(e + 1, N));
     if (cpp) { let z = e + 1; while (z < end && V(z) !== ';' && !(V(z) === '{')) { if (id(z) && (td || !name) && !ATTR_CALL.has(V(z))) ty.name = V(z); z = skip(z, end); } nx = afterSemi(z, end); }
     types.push(ty);
-    if (kw === 'enum') { let z = q + 1; while (z < e && V(z) !== ';') { if (id(z) && (z === q + 1 || V(z - 1) === ',' || V(z - 1) === ']')) ty.fields.push(V(z)); z = skip(z, e); } if (V(z) === ';' && z < e) list(z + 1, e, { kind: 'class', cls: ty, fn: ctx.fn }); }
+    if (kw === 'enum' && !php) { let z = q + 1; while (z < e && V(z) !== ';') { if (id(z) && (z === q + 1 || V(z - 1) === ',' || V(z - 1) === ']')) ty.fields.push(V(z)); z = skip(z, e); } if (V(z) === ';' && z < e) list(z + 1, e, { kind: 'class', cls: ty, fn: ctx.fn }); }
     else list(q + 1, e, { kind: 'class', cls: ty, fn: ctx.fn });
     return { i: nx, type: 1 };
   }
@@ -598,9 +636,12 @@ function parse(path, src, lang) {
     return { i: q };
   }
 
+  const rules = py || go || php ? rulesFor(lg, { T, M, N, V, id, skip, close, text, L1, L2, base, mk, mkEnd, list, simple, simpleEnd, afterSemi, control, scan, typeDecl, docAt, types, fns, top, file, KW, DOT, isClose }) : null;
   top.body = list(0, N, { kind: 'file', fn: null, cls: null });
-  const real = b => b.some(n => n.k === 'step' ? n.calls.some(c => c.name !== 'require' && !c.nw) : n.k !== 'def');
-  if ((js || cs) && real(top.body)) fns.unshift(top); else top.off = true;
+  const idle = n => n.k === 'def' || rules && (n.k === 'try' && !real(n.body) && !n.catches.some(c => real(c.body)) || n.k === 'if' && !real(n.then) && !real(n.els || []));
+  const real = b => b.some(n => n.k === 'step' ? T[n.i]?.t === 'html' || n.calls.some(c => !(rules ? /^(getLogger|TypeVar|namedtuple|define|ini_set|error_reporting)$/ : /^require$/).test(c.name) && !c.nw) : !idle(n));
+  if ((js || cs || py || php) && real(top.body)) fns.unshift(top); else top.off = true;
+  if (rules) { rules.typed(0, N, vt); for (const f of fns) if (f !== top) rules.typed(f.s, Math.min(f.e, N), f.vt = new Map); }
 
   // içe aktarmalar (yalnız JS/TS): yorumları ve boşluklu/çok satırlı yazıları boşaltıp metinden oku
   const imports = [];
@@ -612,5 +653,5 @@ function parse(path, src, lang) {
     for (const m of s.matchAll(/(?:(?:const|let|var)\s+(\{[^}]*\}|[\w$]+)\s*=\s*(?:await\s+)?)?\b(?:require|import)\(\s*['"]([^'"\n]+)['"]\s*\)/g)) imports.push({ spec: m[2], names: m[1] ? m[1][0] === '{' ? names(m[1]) : { [m[1]]: '*' } : {} });
   }
   let doc = ''; const f0 = [...docs.values()][0]; if (f0 && f0.l1 <= 3 && (N === 0 || !fns.some(f => f.doc && L1(f.s) === f0.l2 + 1))) doc = cleanComment(f0.raw);
-  return { path, src, lang, lines: LS.length, fns, types, imports, inc: X.inc, ids, vt, doc, globals: top.locals };
+  return { path, src, lang, lines: LS.length, fns, types, imports: rules ? file.imports : imports, inc: X.inc.concat(file.inc), ids, vt, doc: file.doc || doc, globals: top.locals, pkg: file.pkg || '', ns: file.ns || '', entry: !!file.entry };
 }

@@ -7,7 +7,7 @@ Bir yazılım projesinin klasörünü okunabilir bir haritaya çevirir. Amaç, y
 3. **Adımlar:** Bir fonksiyon adım adım ne yapıyor, nerede karar veriyor, nerede tekrar ediyor, hata olursa ne oluyor? Üstte onu çağıranlar, altta onun çağırdıkları silik durur.
 4. **Kod:** Bir adıma tıklayınca ilgili satırlar sağda işaretlenir.
 
-Okuduğu diller: JavaScript, TypeScript, C#, Java, C ve C++ (`.vue` ve `.svelte` dosyalarının script bölümü dahil).
+Okuduğu diller: JavaScript, TypeScript, Python, Go, PHP, C#, Java, C ve C++ (`.vue` ve `.svelte` dosyalarının script bölümü dahil).
 
 ## Kullanım
 
@@ -47,7 +47,7 @@ Taşıdığın yerler, notların ve değiştirdiğin semboller yalnız bu taray�
 
 - Okuyucu bir derleyici değildir. Hangi fonksiyonun çağrıldığını addan, içe aktarmalardan ve türlerden çıkarır. Emin olamadığı bağlantıyı çizmez, bu yüzden bazı oklar eksik olabilir.
 - Blok cümlesi önce koddaki açıklamadan alınır. Açıklama yoksa kodun yapısından çıkarılır ve sağda bu yazar. Okların üstündeki sözcükler girdi adlarından çevrilir, bazen kaba kalabilir.
-- `node_modules`, `bin`, `obj`, `build`, `dist`, `Library` gibi üretilmiş klasörler, sıkıştırılmış dosyalar ve 700 KB'tan büyük dosyalar atlanır.
+- `node_modules`, `vendor`, `venv`, `bin`, `obj`, `build`, `dist`, `Library` gibi üretilmiş ya da dışarıdan alınmış klasörler, sıkıştırılmış dosyalar ve 700 KB'tan büyük dosyalar atlanır. Okunmayan türdeki dosyalar (HTML, CSS, JSON...) haritada görünmez, sağda sayılarıyla yazar.
 - C ve C++'ta `#if / #else` bloklarının yalnız ilk dalı gösterilir.
 
 ## Dosyalar
@@ -56,6 +56,7 @@ Taşıdığın yerler, notların ve değiştirdiğin semboller yalnız bu taray�
 | --- | --- |
 | `index.html` | Sayfanın iskeleti |
 | `src/parser.js` | Kaynağı fonksiyonlara ve adımlara ayırır |
+| `src/langs.js` | Python, Go ve PHP'nin kendine özgü yazımı ve sade anlatımı |
 | `src/link.js` | Çağrıları ve dosya bağlarını bulur |
 | `src/explain.js` | Kod satırlarını sade etiketlere çevirir |
 | `src/symbols.js` | Bloğun ne iş yaptığını tahmin eder ve sembolünü seçer |

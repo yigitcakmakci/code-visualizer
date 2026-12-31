@@ -15,6 +15,7 @@ function hintFor(f) {
   if (f.kind === 'get' || f.kind === 'prop') return `${f.name} okununca çalışır`;
   if (f.kind === 'set' || f.kind === 'init') return `${f.name} değiştirilince çalışır`;
   if (f.kind === 'top') return 'Dosya açıldığında yukarıdan aşağı çalışır';
+  if (NEW_LANG.has(f.file.lang)) return f.name === 'main' && !f.cls ? HINT.main : Object.hasOwn(LHINT[f.file.lang], f.name) ? LHINT[f.file.lang][f.name] : '';
   if (/^useEffect|\.useEffect/.test(f.name)) return 'Ekran çizildikten sonra çalışır';
   return Object.hasOwn(HINT, f.name) ? HINT[f.name] : '';
 }
@@ -25,20 +26,22 @@ function tokens(file) {
 }
 
 function explainer(file) {
-  const { T, M } = tokens(file), src = file.src, js = !!LANG[file.lang].js, cpp = !!LANG[file.lang].cpp;
+  const lg = LANG[file.lang], { T, M } = tokens(file), src = file.src, js = !!lg.js, cpp = !!lg.cpp, fresh = NEW_LANG.has(file.lang), PRE = fresh ? PRE_NEW : PRE_EXPR;
   const V = k => { const t = T[k]; return t && (t.t === 'p' || t.t === 'id') ? t.v : ''; }, id = k => T[k]?.t === 'id';
-  const DOT = words('. -> :: ?.'), raw = (a, b) => b > a ? src.slice(T[a].s, T[b - 1].e).replace(/\s+/g, ' ') : '';
+  const DOT = dotOf(lg), raw = (a, b) => b > a ? src.slice(T[a].s, T[b - 1].e).replace(/\s+/g, ' ') : '';
   const jump = (k, j) => M[k] > k ? Math.min(M[k] + 1, j) : k + 1;
-  const unary = (k, i) => k === i || (T[k - 1].t === 'p' ? ![')', ']', '}'].includes(V(k - 1)) : id(k - 1) && PRE_EXPR.has(V(k - 1)));
+  const unary = (k, i) => k === i || (T[k - 1].t === 'p' ? ![')', ']', '}'].includes(V(k - 1)) : id(k - 1) && PRE.has(V(k - 1)));
   const chainEnd = (k, j) => { let q = k; if (V(q) === '(') return jump(q, j); while (V(q) === '*' || V(q) === '&') q++; q++; while (q < j) { if (DOT.has(V(q))) q += 2; else if (V(q) === '(' || V(q) === '[') q = jump(q, j); else break; } return Math.min(q, j); };
+  const deny = s => { const last = (/([\p{L}\p{N}_$]+)(\([^()]*\))?$/u.exec(s) || [])[1] || ''; return / boş$/.test(s) ? s.replace(/ boş$/, ' dolu') : s + (/\)$/.test(s) || YESNO.test(last) ? ' değil' : ' yok'); };
 
   function show(i, j, cond, fns) {
-    let o = '', k = i;
+    let o = '', k = i, mark = 0; const marks = []; // mark: koşulun o anki parçasının başladığı yer
     const add = (s, sp) => { o += (sp && o && !/[\s(\[]$/.test(o) ? ' ' : '') + s; };
     while (k < j) {
       const t = T[k], v = V(k), sp = k > i && t.s > T[k - 1].e, fn = fns?.find(f => f.s === k);
       if (fn) { add('ƒ', sp); k = Math.max(fn.e, k + 1); continue; }
       if (t.t === 'jsx') { add(t.v ? `<${t.v}>` : '<…>', sp); k = jump(k, j); continue; }
+      const own = say?.part(k, i, j, cond, fns, o, mark, sp); if (own) { ({ o, k } = own); continue; }
       if (t.t === 'str') { add(cut(t.v.replace(/\s+/g, ' '), 46), sp); k++; continue; }
       if (t.t === 'id') {
         if (v === 'this' && (V(k + 1) === '.' || V(k + 1) === '->') || v === 'std' && V(k + 1) === '::') { if (sp) o += ' '; k += 2; continue; }
@@ -47,7 +50,7 @@ function explainer(file) {
           if (v === 'true' || v === 'false') { add(v === 'true' ? 'doğru' : 'yanlış', sp); k++; continue; }
           if (v === 'is' && !js) { const neg = V(k + 1) === 'not', z = k + (neg ? 2 : 1); if (NULLISH.has(V(z))) { add(neg ? 'dolu' : 'boş', true); k = z + 1; continue; } add(neg ? 'türü değil' : 'türü', true); k = z; continue; }
           if (v === 'instanceof') { add('türü', true); k++; continue; }
-          if (v === 'and' || v === 'or') { add(v === 'and' ? 've' : 'veya', true); k++; continue; }
+          if (v === 'and' || v === 'or') { add(v === 'and' ? 've' : 'veya', true); o += ' '; mark = o.length; k++; continue; }
         }
         add(v, sp || k > i && id(k - 1)); k++; continue;
       }
@@ -59,8 +62,9 @@ function explainer(file) {
           if (!has && !(cond && group) && len > (v === '(' ? 42 : 36)) { add(v === '(' ? '(…)' : '[…]', sp); k = e + 1; continue; }
           if (cond && v === '(' && len === 0 && /\.(empty|isEmpty)$/.test(o)) { o = o.replace(/\.(empty|isEmpty)$/, ' boş'); k = e + 1; continue; }
         }
-        add(v, sp); k++; continue;
+        add(v, sp); marks.push(mark); mark = o.length; k++; continue;
       }
+      if (v === ')' || v === ']' || v === '}') mark = marks.pop() ?? 0;
       if (v === '${') { add('${', false); k++; continue; } if (v === '}$') { o += '}'; k++; continue; }
       if (v === '?.' || v === '->') { o += '.'; k++; continue; }
       if (cpp && (v === '*' || v === '&') && unary(k, i)) { if (sp) o += ' '; k++; continue; }
@@ -77,9 +81,7 @@ function explainer(file) {
         if (v === '<=') { add('≤', true); o += ' '; k++; continue; } if (v === '>=') { add('≥', true); o += ' '; k++; continue; }
         if (v === '!' && unary(k, i)) {
           if (V(k + 1) === '!') { k += 2; continue; }
-          const e = chainEnd(k + 1, j), s = show(k + 1, e, true, fns), last = (/([\p{L}\p{N}_$]+)(\([^()]*\))?$/u.exec(s) || [])[1] || '';
-          if (/ boş$/.test(s) && V(k + 1) !== '(') add(s.replace(/ boş$/, ' dolu'), sp); else if (V(k + 1) === '(') add(s + ' değil', sp); else add(s + (/\)$/.test(s) || YESNO.test(last) ? ' değil' : ' yok'), sp);
-          k = e; continue;
+          const e = chainEnd(k + 1, j), s = show(k + 1, e, true, fns); add(V(k + 1) === '(' ? s + ' değil' : deny(s), sp); k = e; continue;
         }
       }
       add(v, sp); k++;
@@ -94,8 +96,10 @@ function explainer(file) {
   };
   const DECL = words('const let var final static auto readonly export extern register volatile mutable constexpr await using');
 
+  const say = fresh ? sayFor(lg, { T, M, V, id, show, raw, jump, chainEnd, unary, deny }) : null;
+
   function step(n) {
-    let i = n.i, j = n.j; const fns = n.fns; let decl = false;
+    if (say) return say.step(n); let i = n.i, j = n.j; const fns = n.fns; let decl = false;
     while (i < j && DECL.has(V(i))) { decl = true; i++; } if (i >= j) return { tag: 'yap', text: raw(n.i, n.j) };
     let a = -1; for (let k = i; k < j; k = jump(k, j)) if (/^([-+*/%&|^]|\*\*|&&|\|\||\?\?|<<|>>)?=$/.test(V(k))) { a = k; break; }
     if (a > i) {
@@ -133,6 +137,7 @@ function explainer(file) {
     return { tag: 'yap', text: show(i, j, false, fns) };
   }
   function loop(n) {
+    const own = say?.loop(n); if (own) return own;
     if (n.kind === 'each') return `${show(n.a, n.b)} içindeki her ${n.vars[0] || 'öğe'} için`;
     if (n.kind === 'macro') return raw(n.a, n.b);
     if (n.kind === 'do') return n.b > n.a ? `Önce yap, sonra ${show(n.a, n.b, true)} oldukça tekrarla` : 'Tekrarla';
@@ -141,7 +146,7 @@ function explainer(file) {
     if (semi.length < 2 && mid > 0) { let s = mid - 1; if (V(s) === ']' || V(s) === '}') s = M[s]; return `${show(mid + 1, n.b)} içindeki her ${show(s, mid)} için`; }
     if (semi.length >= 2) {
       const [p, q] = semi; if (p === n.a && q === p + 1 && q + 1 >= n.b) return 'Durdurulana kadar tekrarla';
-      const c = show(p + 1, q, true), m = /^([\w$]+) (<|≤|>|≥|≠) (.+)$/.exec(c), init = raw(n.a, p), z = m && new RegExp(`\\b${m[1].replace(/\$/g, '\\$')}\\s*=\\s*([^,]+)`).exec(init);
+      const c = show(p + 1, q, true), m = /^([\w$]+) (<|≤|>|≥|≠) (.+)$/.exec(c), init = fresh ? raw(n.a, p).replace(/\$|:(?==)/g, '') : raw(n.a, p), z = m && new RegExp(`\\b${m[1].replace(/\$/g, '\\$')}\\s*=\\s*([^,]+)`).exec(init);
       if (z && !/ (ve|veya) /.test(m[3])) return `${m[1]}: ${cut(z[1].trim(), 20)} → ${m[3]}${/[<>≠]/.test(m[2]) ? ' (hariç)' : ' (dahil)'}`;
       return c ? `${c} oldukça tekrarla` : 'Durdurulana kadar tekrarla';
     }
@@ -151,7 +156,11 @@ function explainer(file) {
     T, M, raw, show, step, loop,
     cond: n => show(n.a, n.b, true, n.fns),
     range: (a, b, c, f) => show(a, b, c, f),
+    pick: n => say?.pick(n) || show(n.a, n.b, true) + ' hangisi?',
+    label: (n, l) => say ? say.label(n, l) : l ? show(l[0], l[1]) : 'Hiçbiri değilse',
+    caught: c => say ? say.caught(c) : raw(c.a, c.b),
     ret(n) {
+      if (say) return say.ret(n);
       if (n.k === 'throw') { for (let k = n.a; k < n.j; k++) if (T[k].t === 'str' && T[k].v.length > 3) return { tag: 'hata ver', text: cut(T[k].v, 80) }; return { tag: 'hata ver', text: n.a < n.j ? show(n.a, n.j, false, n.fns).replace(/^new\s*/, '') : 'aynı hatayı yeniden' }; }
       if (n.a >= n.j) return { tag: 'çık', text: 'Burada biter' };
       let k = n.a; if (V(k) === '(' && T[k + 1]?.t === 'jsx') k++; if (T[k].t === 'jsx') { const c = [...new Set(n.calls.filter(x => x.jsx).map(x => x.name))]; return { tag: 'ekrana çiz', text: c.length ? c.map(x => `<${x}>`).join(' ') : show(k, k + 1) }; }

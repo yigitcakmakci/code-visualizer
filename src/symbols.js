@@ -72,15 +72,16 @@ function scoreWords(sc, why, text, weight, first = 1) { // ilk sözcük fiildir,
 const best = sc => Object.entries(sc).sort((a, b) => b[1] - a[1])[0];
 const isClear = sc => { const [a, b] = Object.values(sc).sort((x, y) => y - x); return a >= 3 && a - (b || 0) >= .8; }; // tahmin belirgin mi
 const linesOf = f => f.rows ??= f.src.split('\n');
+const inTests = p => /(^|[/.])(tests?|specs?|__tests__)([/.]|$)/i.test(p) || /(^|\/)(test_[^/]*|conftest)\.py$|_test\.(go|py)$|[a-z\d]Tests?\.php$/.test(p);
 
 /* sonuç: { kind, why, sure } ; why: tahminin hangi ipucundan çıktığı, sure: ipucu yeterince belirgin mi */
 function symOfFn(f, deep = 0) {
   if (f.sym) return f.sym; const sc = {}, why = {}, done = (kind, w, sure = true) => f.sym = { kind, why: w, sure };
   if (f.kind === 'top' || /^(main|Main|wmain|WinMain)$/.test(f.name)) return done('start', 'program buradan başlıyor');
-  if (/(^|[/.])(tests?|specs?|__tests__)([/.]|$)/i.test(f.file.path)) sc.test = 6;
-  if (f.kind === 'ctor') sc.build = 7; if (/^(get|prop)$/.test(f.kind)) sc.data = 5; if (/^on[A-Z]|^On[A-Z]|Handler$/.test(f.name)) sc.event = 6;
+  if (inTests(f.file.path)) sc.test = 6;
+  if (f.kind === 'ctor') sc.build = 7; if (/^(get|prop)$/.test(f.kind)) sc.data = 5; if (/^on[A-Z]|^On[A-Z]|^on_[a-z]|Handler$|_handler$/.test(f.name)) sc.event = 6;
   scoreWords(sc, why, f.name, 3, 2); scoreWords(sc, why, (f.doc || '').slice(0, 160), .8);
-  const body = linesOf(f.file).slice(f.l1, f.l2).join('\n').slice(0, 5000); for (const [k, v, re] of TRACES) { const m = re.exec(body); if (m) { sc[k] = (sc[k] || 0) + v; why[k] ??= [m[0].trim(), 0]; } }
+  const body = linesOf(f.file).slice(f.l1, f.l2).join('\n').slice(0, 5000); for (const [k, v, re] of NEW_LANG.has(f.file.lang) ? TRACES_NEW : TRACES) { const m = re.exec(body); if (m) { sc[k] = (sc[k] || 0) + v; why[k] ??= [m[0].trim(), 0]; } }
   const outs = [...f.out.keys()].filter(x => !x.cb).length; if (outs >= 3) { sc.manage = (sc.manage || 0) + 4.5 + Math.min(5, (outs - 3) * 1.6); }
   const t = tally(f.body); if (t.loops) sc.list = (sc.list || 0) + 1.5;
   if (outs === 1 && !best(sc) && deep < 3) { const o = [...f.out.keys()].find(x => !x.cb), k = o !== f && symOfFn(o, deep + 1).kind; if (k && k !== 'tool') { sc[k] = 1; why[k] = [o.name, 0]; } } // tek iş yapan, yaptığı işin sembolünü alır
@@ -90,7 +91,7 @@ function symOfFn(f, deep = 0) {
 function symOfMod(m) {
   if (m.sym) return m.sym; const sc = {}, why = {}, done = (kind, w, sure = true) => m.sym = { kind, why: w, sure };
   if (m.main) return done('start', 'program buradan başlıyor');
-  if (/(^|[/.])(tests?|specs?|__tests__)([/.]|$)/i.test(m.path)) return done('test', 'test klasöründe ya da adında test geçiyor');
+  if (inTests(m.path)) return done('test', 'test klasöründe ya da adında test geçiyor');
   scoreWords(sc, why, noExt(baseOf(m.path)), 5, 1.2); scoreWords(sc, why, baseOf(m.dir || ''), 1.6); scoreWords(sc, why, (m.doc || '').slice(0, 120), .9);
   const fs = m.show.filter(f => f.kind !== 'top').slice(0, 60), votes = {}; for (const f of fs) { const k = symOfFn(f).kind; if (k !== 'tool') votes[k] = (votes[k] || 0) + 1; }
   for (const [k, n] of Object.entries(votes)) { sc[k] = (sc[k] || 0) + 4.5 * n / fs.length + Math.min(1.5, n * .3); why[k] ??= [`içindeki ${n} parça`, -1]; }
