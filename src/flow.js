@@ -1,4 +1,4 @@
-/* Bir fonksiyonun adımlarını akış şemasına yerleştirir.
+/* Bir fonksiyonun adımlarını akış şemasına yerleştirir; sade görünümde kutulardaki sözler plain.js'ten gelir.
    Önce kutular üretilir ve ölçülür, sonra yukarıdan aşağı dizilir. */
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -21,19 +21,17 @@ function linked(text, calls, fns, max = 96) {
 }
 
 function buildFlow(fn, opt) { // opt: {plain, open:Set, box(cls, html, lines) -> element, frame(cls) -> element}
-  const X = explainer(fn.file), box = opt.box;
+  const X = explainer(fn.file), box = opt.box, P = opt.plain ? Plain.of(fn, X) : null, big = h => h.replace(/^\p{L}/u, c => c.toLocaleUpperCase('tr'));
   let nid = 0;
-  const line = (tag, text, n) => opt.plain
-    ? `<p><b>${esc(tag)}</b><span>${linked(text, n.calls, n.fns)}</span></p>`
-    : `<p class="raw">${linked(X.raw(n.i, n.j), n.calls, [], 130)}</p>`;
+  const line = n => P ? `<p>${P.step(n)}</p>` : `<p class="raw">${linked(X.raw(n.i, n.j), n.calls, [], 130)}</p>`;
   const leaf = (cls, html, n, end) => ({ t: 'leaf', el: box(cls, html, [n.l1, n.l2]), end: !!end });
   const note = n => n.doc ? `<h4>${esc(cut(n.doc, 110))}</h4>` : '';
 
   function steps(b) {
     const key = fn.id + ':' + nid++, open = opt.open.has(key), max = 5, show = open || b.length <= max + 1 ? b : b.slice(0, max);
     const html = note(b[0]) + show.map(n => {
-      if (n.k === 'def') return `<p><b>tanımla</b><span>${n.fns.map(f => `<a class="go" data-fn="${f.id}" role="button" tabindex="0">${esc(f.name)}</a>`).join(', ')}</span></p>`;
-      return opt.plain ? X.split(n).map(q => { const s = X.step(q); return line(s.tag, s.text, q); }).join('') : line('', '', n);
+      if (n.k === 'def') return P ? `<p>${P.defs(n.fns)}</p>` : `<p>${n.fns.map(f => `<a class="go" data-fn="${f.id}" role="button" tabindex="0">${esc(f.name)}</a>`).join(', ')} işini tanımlar</p>`;
+      return P ? X.split(n).map(line).join('') : line(n);
     }).join('') + (show.length < b.length ? `<button class="more" data-open="${key}">${b.length - max} adım daha</button>` : '');
     return { t: 'leaf', el: box('step', html, [b[0].l1, b[b.length - 1].l2]) };
   }
@@ -46,37 +44,36 @@ function buildFlow(fn, opt) { // opt: {plain, open:Set, box(cls, html, lines) ->
     }
     flush(); return { t: 'seq', c };
   }
-  const hex = (text, n, d) => leaf('hex', `<div>${d ? note(n) : ''}<p>${linked(text, n.calls, n.fns, 120)}</p></div>`, { l1: n.l1, l2: n.hl || n.l1 });
+  const hex = (html, n) => leaf('hex', `<div>${note(n)}<p>${html}</p></div>`, { l1: n.l1, l2: n.hl || n.l1 }), code = (a, b, n, k = 120) => linked(X.raw(a, b), n.calls, n.fns, k);
   function node(n) {
     switch (n.k) {
       case 'if': {
         const ch = [n]; while (ch[ch.length - 1].els?.length === 1 && ch[ch.length - 1].els[0].k === 'if') ch.push(ch[ch.length - 1].els[0]);
         if (ch.length >= 3) {
           const last = ch[ch.length - 1].els;
-          return { t: 'multi', head: hex('Hangisi doğru?', { ...n, calls: [], fns: [] }, true), rows: [...ch.map(c => ({ tag: leaf('tag', linked(cond(c), c.calls, c.fns, 90), { l1: c.l1, l2: c.l1 }), body: seq(c.then) })), ...(last?.length ? [{ tag: leaf('tag else', 'Hiçbiri değilse', { l1: last[0].l1, l2: last[0].l1 }), body: seq(last), def: true }] : [])] };
+          return { t: 'multi', head: hex('Hangisi doğru?', n), rows: [...ch.map(c => ({ tag: leaf('tag', P ? big(P.ask(c, 0)) : code(c.a, c.b, c, 90), { l1: c.l1, l2: c.l1 }), body: seq(c.then) })), ...(last?.length ? [{ tag: leaf('tag else', 'Hiçbiri değilse', { l1: last[0].l1, l2: last[0].l1 }), body: seq(last), def: true }] : [])] };
         }
-        return { t: 'if', head: hex(cond(n) + (opt.plain ? ' ?' : ''), n, true), a: seq(n.then), b: n.els?.length ? seq(n.els) : null, small: weight(n.then) <= 4 };
+        return { t: 'if', head: hex(P ? P.ask(n, 2) + '?' : code(n.a, n.b, n), n), a: seq(n.then), b: n.els?.length ? seq(n.els) : null, small: weight(n.then) <= 4 };
       }
-      case 'loop': return { t: 'frame', cls: 'loop', back: true, el: opt.frame('loop'), head: leaf('fhead loop', `${note(n)}<p>${linked(opt.plain ? X.loop(n) : X.raw(n.i, n.j), n.calls, n.fns, 130)}</p>`, { l1: n.l1, l2: n.l1 }), body: seq(n.body) };
-      case 'group': return { t: 'frame', cls: 'group', el: opt.frame('group'), head: leaf('fhead group', `${note(n)}<p><b>${esc(n.tag)}</b> ${linked(X.range(n.a, n.b, false, n.fns), n.calls, n.fns)}</p>`, { l1: n.l1, l2: n.l1 }), body: seq(n.body) };
-      case 'switch': return { t: 'multi', head: hex(opt.plain ? X.pick(n) : X.range(n.a, n.b, true) || 'Hangisi doğru?', n, true), rows: n.cases.map(c => ({ tag: leaf('tag' + (c.labels.includes(null) ? ' else' : ''), esc(cut(c.labels.map(l => X.label(n, l)).join(' veya '), 90)), { l1: c.l1, l2: c.l1 }), body: seq(c.body), def: c.labels.includes(null) })) };
+      case 'loop': return { t: 'frame', cls: 'loop', back: true, el: opt.frame('loop'), head: leaf('fhead loop', `${note(n)}<p>${P ? P.loop(n) : code(n.i, n.j, n, 130)}</p>`, { l1: n.l1, l2: n.l1 }), body: seq(n.body) };
+      case 'group': return { t: 'frame', cls: 'group', el: opt.frame('group'), head: leaf('fhead group', `${note(n)}<p>${P ? big(P.scope(n)) : `<b>${esc(n.tag)}</b> ${linked(X.range(n.a, n.b, false, n.fns), n.calls, n.fns)}`}</p>`, { l1: n.l1, l2: n.l1 }), body: seq(n.body) };
+      case 'switch': return { t: 'multi', head: hex(P ? P.pick(n) : linked(X.range(n.a, n.b, true) || 'Hangisi doğru?', n.calls, n.fns, 120), n), rows: n.cases.map(c => ({ tag: leaf('tag' + (c.labels.includes(null) ? ' else' : ''), P ? c.labels.map(l => P.label(n, l)).join(' veya ') : esc(cut(c.labels.map(l => X.label(n, l)).join(' veya '), 90)), { l1: c.l1, l2: c.l1 }), body: seq(c.body), def: c.labels.includes(null) })) };
       case 'try': {
         const out = [{ t: 'try', el: opt.frame('try'), head: leaf('fhead try', `${note(n)}<p>Dene</p>`, { l1: n.l1, l2: n.l1 }), body: seq(n.body), catches: n.catches.map(c => ({ t: 'frame', cls: 'catch', el: opt.frame('catch'), head: leaf('fhead catch', `<p>Hata olursa${c.b > c.a ? ` <b>${esc(cut(X.caught(c), 40))}</b>` : ''}</p>`, { l1: c.l1, l2: c.l1 }), body: seq(c.body) })) }];
         if (n.fin) out.push({ t: 'frame', cls: 'group', el: opt.frame('group'), head: leaf('fhead group', '<p>Hata olsa da olmasa da</p>', { l1: n.finL, l2: n.finL }), body: seq(n.fin) });
         return out;
       }
-      case 'return': case 'throw': { const r = X.ret(n); return leaf(n.k === 'throw' ? 'end bad' : 'end', note(n) + (opt.plain || n.a >= n.j ? `<p><b>${r.tag}</b><span>${linked(r.text, n.calls, n.fns)}</span></p>` : line('', '', n)), n, true); }
+      case 'return': case 'throw': return leaf(n.k === 'throw' ? 'end bad' : 'end', note(n) + (P ? `<p>${big(P.ret(n, n.a < n.j))}</p>` : line(n)), n, true);
       case 'break': return leaf('end soft', `<p>${n.sw ? 'Buradan çık' : 'Döngüden çık'}</p>`, n, true);
       case 'continue': return leaf('end soft', '<p>Sıradakine geç</p>', n, true);
       case 'goto': return leaf('end soft', `<p>Şuraya atla: ${esc(X.raw(n.i + 1, n.j))}</p>`, n, true);
     }
     return [];
   }
-  const cond = n => opt.plain ? X.cond(n) : X.raw(n.a, n.b);
   const weight = l => l.reduce((s, n) => s + 1 + (n.then ? weight(n.then) + (n.els ? weight(n.els) : 0) + 1 : 0) + (n.body ? weight(n.body) + 2 : 0) + (n.cases ? 5 : 0), 0);
 
   const start = { t: 'leaf', el: box('start', `<p>${esc(fn.name)}</p>${fn.params.length ? `<small>${esc(cut(fn.params.join(', '), 70))}</small>` : ''}`, [fn.l1, fn.l1]) };
-  if (!fn.body.length && fn.out.size) return { t: 'seq', c: [start, { t: 'leaf', el: box('step', [...fn.out.keys()].slice(0, 8).map(f => `<p><b>çalıştır</b><span><a class="go" data-fn="${f.id}" role="button" tabindex="0">${esc(f.kind === 'top' ? f.file.mod.name : f.name)}</a></span></p>`).join(''), [fn.l1, fn.l1]) }], root: true, fin: { t: 'leaf', el: box('fin', '<p>Bitti</p>', null) } }; // sayfadaki öğe: tek işi başkasını çalıştırmak
+  if (!fn.body.length && fn.out.size) return { t: 'seq', c: [start, { t: 'leaf', el: box('step', [...fn.out.keys()].slice(0, 8).map(f => `<p><a class="go" data-fn="${f.id}" role="button" tabindex="0">${esc(f.kind === 'top' ? f.file.mod.name : f.name)}</a> işini çalıştırır</p>`).join(''), [fn.l1, fn.l1]) }], root: true, fin: { t: 'leaf', el: box('fin', '<p>Bitti</p>', null) } }; // sayfadaki öğe: tek işi başkasını çalıştırmak
   const body = seq(fn.body); return { t: 'seq', c: [start, ...body.c], root: true, fin: { t: 'leaf', el: box('fin', '<p>Bitti</p>', null) } };
 }
 

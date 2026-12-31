@@ -1,6 +1,7 @@
 /* Kodda geçen adları sade söze çevirir: "orderId" -> "sipariş numarası", "findProduct" -> "Ürünü bulur".
    Açıklaması yazılmamış işler böyle anlatılır; adı çözülemeyen için bir şey uydurulmaz. */
 const Names = (() => {
+  const memo = f => { const m = new Map; return k => { let v = m.get(k); if (v === undefined) m.set(k, v = f(k)); return v; }; };
   const up = s => s.charAt(0).toLocaleUpperCase('tr') + s.slice(1), table = s => Object.fromEntries(s.split('|').map(p => p.split(':'))), own = (t, k) => Object.hasOwn(t, k) ? t[k] : '';
   const NOUN = table(`path:dosya yolu|filepath:dosya yolu|filename:dosya adı|file:dosya|files:dosyalar|dir:klasör|folder:klasör|src:kaynak metin|source:kaynak metin|code:kod|text:metin|txt:metin|str:metin|string:metin|content:içerik|body:içerik|html:sayfa metni|lang:dil|language:dil|name:ad|title:başlık|label:etiket|id:kimlik|key:anahtar|value:değer|val:değer|list:liste|arr:liste|array:liste|items:öğeler|item:öğe|nodes:bloklar|node:blok|edges:bağlar|edge:bağ|links:bağlar|link:bağ|points:noktalar|pts:noktalar|point:nokta|fn:fonksiyon|func:fonksiyon|callback:sonra yapılacak iş|cb:sonra yapılacak iş|done:sonra yapılacak iş|handler:sonra yapılacak iş|options:ayarlar|opts:ayarlar|opt:ayarlar|config:ayarlar|settings:ayarlar|props:ayarlar|data:veri|payload:veri|buf:ham veri|buffer:ham veri|bytes:ham veri|input:girdi|result:sonuç|res:yanıt|response:yanıt|req:istek|request:istek|msg:mesaj|message:mesaj|err:hata|error:hata|ex:hata|event:olay|evt:olay|url:adres|uri:adres|address:adres|email:e-posta|mail:e-posta|phone:telefon|user:kullanıcı|username:kullanıcı adı|password:parola|token:giriş anahtarı|customer:müşteri|order:sipariş|orders:siparişler|cart:sepet|product:ürün|products:ürünler|price:fiyat|amount:tutar|total:toplam|sum:toplam|count:sayı|num:sayı|number:sayı|quantity:adet|qty:adet|index:sıra|idx:sıra|size:boyut|width:genişlik|height:yükseklik|x:konum|y:konum|pos:konum|position:konum|date:tarih|time:zaman|delay:bekleme süresi|duration:süre|speed:hız|damage:hasar|health:can|score:puan|player:oyuncu|enemy:düşman|target:hedef|state:durum|status:durum|type:tür|kind:tür|query:arama sözü|search:arama sözü|filter:süzgeç|sql:sorgu|row:satır|rows:satırlar|line:satır|lines:satırlar|col:sütun|column:sütun|color:renk|image:resim|img:resim|card:kart|payment:ödeme|discount:indirim|el:ekran parçası|element:ekran parçası|parent:üst parça|child:alt parça|children:alt parçalar|root:kök|tree:ağaç|scope:kapsam|context:ortam|ctx:ortam|mode:kip|flag:evet/hayır|enabled:evet/hayır|max:üst sınır|min:alt sınır|limit:sınır|from:başlangıç|to:varış|start:başlangıç|end:bitiş`);
   /* yalnız fonksiyon adlarında aranan sözler; girdi adlarında yanıltabilir */
@@ -15,11 +16,11 @@ const Names = (() => {
   const LAZY = words('get set make mk new process check test apply put list order group count sum log report track list start begin run exec execute'); // tek başına bir şey anlatmayan adlar
 
   /* ---------- Türkçe ekler ---------- */
-  const ODD = table('metin:metni|resim:resmi|izin:izni|şehir:şehri|şekil:şekli|kayıt:kaydı|renk:rengi|blok:bloğu|harf:harfi|saat:saati|rol:rolü|adet:adedi|kitap:kitabı|hesap:hesabı|sonuç:sonucu|ağaç:ağacı|başlangıç:başlangıcı|süzgeç:süzgeci|araç:aracı|hedef:hedefi|sinyal:sinyali|modül:modülü|sembol:sembolü|disk:diski|ışık:ışığı|kontrol:kontrolü');
+  const ODD = table('metin:metni|resim:resmi|izin:izni|şehir:şehri|şekil:şekli|kayıt:kaydı|renk:rengi|blok:bloğu|harf:harfi|saat:saati|rol:rolü|adet:adedi|kitap:kitabı|hesap:hesabı|sonuç:sonucu|ağaç:ağacı|başlangıç:başlangıcı|süzgeç:süzgeci|araç:aracı|hedef:hedefi|sinyal:sinyali|modül:modülü|sembol:sembolü|disk:diski|ışık:ışığı|kontrol:kontrolü|cevap:cevabı|talep:talebi|grup:grubu|yorum:yorumu');
   const tone = s => { const v = [...s].reverse().find(c => 'aeıioöuü'.includes(c)) || 'i'; return 'aı'.includes(v) ? 'ı' : 'ei'.includes(v) ? 'i' : 'ou'.includes(v) ? 'u' : 'ü'; }, vowel = s => 'aeıioöuü'.includes(s.slice(-1)), long = s => [...s].filter(c => 'aeıioöuü'.includes(c)).length > 1;
   const bend = s => { const i = s.lastIndexOf(' ') + 1, w = s.slice(i); return s.slice(0, i) + (own(ODD, w) || (w.endsWith('k') && long(w) ? w.slice(0, -1) + 'ğ' : w) + tone(w)); }; // ünsüzle biten: ürün -> ürünü
   const its = s => vowel(s) ? s + 's' + tone(s) : bend(s), owned = s => / \S*[ıiuü]$/.test(s) && !/ veri$/.test(s); // liste -> listesi
-  const it = s => owned(s) ? s + 'n' + tone(s) : vowel(s) ? s + 'y' + tone(s) : bend(s); // nesne: listeyi, ürünü, sipariş numarasını
+  const it = (s, mine = owned(s)) => mine ? s + 'n' + tone(s) : vowel(s) ? s + 'y' + tone(s) : bend(s); // nesne: listeyi, ürünü, sipariş numarasını
 
   const toIt = s => { const x = it(s); return x.slice(0, -1) + ('ıu'.includes(x.slice(-1)) ? 'a' : 'e'); }; // bankaya, ürüne
 
@@ -34,6 +35,12 @@ const Names = (() => {
   }
   let back = null; const turkish = w => { back ??= new Map([...Object.values(NOUN), ...Object.values(MORE)].filter(x => !x.includes(' ')).flatMap(x => [[plainTR(it(x)), [it(x), true]], [plainTR(x), [x, false]]])); return back.get(w); }; // "urun" -> ürün, "ayarlari" -> ayarları
   const any = w => noun(w) || thing(wordsIn(w)) || turkish(wordsIn(w).join(''))?.[0] || '';
+
+  /* adım cümlelerinde koddaki adın yerine geçen söz: yalnız bütün parçaları bilinen ve yanıltmayan adlar; ötekiler boş döner, koddaki gibi yazılır */
+  const VAGUE = words('x y pos node nodes edge edges link links flag enabled cb callback done handler fn func res max min to from str string arr array val el obj src source next prev first last from start begin all head body block blocks box line lines group rest left right');
+  const exact = memo(p => { p = p.replace(/^[_$]+|[_$]+$/g, ''); const l = p.toLowerCase(), w = wordsIn(p); if (p.length < 3 && l !== 'id' || VAGUE.has(l) || w.length > 3 || w.length > 1 && w.some(x => VAGUE.has(x) && !own(ADJ, x))) return ''; if (own(NOUN, l)) return /\//.test(NOUN[l]) ? '' : NOUN[l]; if (w.length === 2 && own(HEAD, w[1]) && own(NOUN, w[0])) return `${NOUN[w[0]]} ${HEAD[w[1]]}`; return thing(w) || turkish(w.join(''))?.[0] || ''; });
+  const part = p => { const l = p.toLowerCase(), w = own(HEAD, l) ? '' : exact(p); return own(HEAD, l) || (w ? owned(w) ? w : its(w) : ''); }; // "order.total" için "toplamı"
+  const ofIt = (s, mine = owned(s)) => (mine || vowel(s) ? s + 'n' + tone(s) : bend(s)) + 'n'; // siparişin, öğenin, sipariş numarasının
 
   /* "findProduct" -> "Ürünü bulur"; çözülemezse boş */
   function tell(name, params = [], draws = false, rets = false) {
@@ -59,5 +66,5 @@ const Names = (() => {
   function gloss(f) { // açıklaması olmayan işin adından çıkan cümle
     if (f.gloss !== undefined) return f.gloss; if (f.cb || f.kind === 'top' || f.kind === 'act' || f.kind === 'ctor' || f.kind === 'dtor' || /[^\p{L}\p{N}_$.]/u.test(f.name)) return f.gloss = ''; const draws = f.calls.some(c => c.jsx) || /^[A-Z]/.test(f.name) && /return\s*\(?\s*</.test(linesOf(f.file).slice(f.l1 - 1, f.l2).join('\n').slice(0, 9000)); return f.gloss = tell(f.name, f.params, draws && /^(js|ts|tsx)$/.test(f.file.lang), tally(f.body).rets > 0 || f.kind === 'get' || f.kind === 'prop');
   }
-  return { noun, any, goods, tell, gloss, result, acts };
+  return { noun, any, goods, tell, gloss, result, acts, exact, it, its: part, of: ofIt, tone, owned };
 })();

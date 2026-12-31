@@ -100,16 +100,17 @@ function explainer(file) {
 
   const say = fresh ? sayFor(lg, { T, M, V, id, show, raw, jump, chainEnd, unary, deny }) : null;
 
-  function step(n) {
-    if (say) return say.step(n); let i = n.i, j = n.j; const fns = n.fns; let decl = false;
-    while (i < j && DECL.has(V(i))) { decl = true; i++; } if (i >= j) return { tag: 'yap', text: raw(n.i, n.j) };
+  const step = n => { const at = {}; return { ...(say ? say.step(n, at) : stepOf(n, at)), at }; }; // at: adımın parçaları {i, j} ya da atamada {L: hedef, R: değer, op}; plain.js cümleyi bunlardan kurar
+  function stepOf(n, at) {
+    let i = n.i, j = n.j; const fns = n.fns; let decl = false;
+    while (i < j && DECL.has(V(i))) { decl = true; i++; } if (i >= j) return { tag: 'yap', text: raw(n.i, n.j) }; at.i = i; at.j = j;
     let a = -1; for (let k = i; k < j; k = jump(k, j)) if (/^([-+*/%&|^]|\*\*|&&|\|\||\?\?|<<|>>)?=$/.test(V(k))) { a = k; break; }
     if (a > i) {
       let s = i, e = a;
       if (js) { for (let k = i; k < a; k = jump(k, a)) if (V(k) === ':') { e = k; break; } }
       else { s = a - 1; for (;;) { if (V(s) === ']' && M[s] >= i) { s = M[s] - 1; continue; } if (s - 1 > i && DOT.has(V(s - 1))) { s -= 2; continue; } break; } if (s < i) s = i; }
       const L = show(s, e, false, fns), op = V(a); let r = a + 1; while (V(r) === 'await' || V(r) === 'co_await') r++;
-      const R = show(r, j, false, fns);
+      const R = show(r, j, false, fns); at.L = [s, e]; at.R = [r, j]; at.op = op;
       if (op === '=') {
         if (V(r) === 'new' || cpp && /^make_(unique|shared)$/.test(V(r + 2))) return { tag: 'oluştur', text: `${L} ← ${R.replace(/^new\s*/, '')}` };
         if (isCall(r, j)) return { tag: 'sonucu al', text: `${L} ← ${R}` };
@@ -126,7 +127,7 @@ function explainer(file) {
     if (V(s0) === 'cout' || V(s0) === 'cerr') { const p = []; let b = s0 + 1; for (let k = b; k <= j; k = k < j ? jump(k, j) : k + 1) if (k === j || V(k) === '<<') { if (k > b) { const x = show(b, k); if (!/^(endl|flush)$/.test(x) && !/^["']\\n["']$/.test(x)) p.push(x); } b = k + 1; } return { tag: 'ekrana yaz', text: p.join(' ') || 'boş satır' }; }
     if (V(s0) === 'cin') return { tag: 'girdi al', text: show(s0 + 1, j).replace(/^>\s*>\s*/, '').replace(/\s*>\s*>\s*/g, ', ') };
     if (V(i) === 'delete') return { tag: 'sil', text: show(V(i + 1) === '[' ? i + 3 : i + 1, j) };
-    if (V(i) === 'yield') return { tag: 'sırayla ver', text: show(V(i + 1) === 'return' ? i + 2 : i + 1, j, false, fns) };
+    if (V(i) === 'yield') { at.i = V(i + 1) === 'return' ? i + 2 : i + 1; return { tag: 'sırayla ver', text: show(at.i, j, false, fns) }; }
     if (V(i) === 'new') return { tag: 'oluştur', text: show(i + 1, j, false, fns) };
     if (isCall(i, j)) {
       let o = j - 1; o = V(o) === ')' ? M[o] : -1; const nm = o > i ? raw(i, o).replace(/\s|\?/g, '') : '';
@@ -135,7 +136,7 @@ function explainer(file) {
       if (/^(scanf|sscanf|fgets|getline|std::getline)$/.test(nm)) return { tag: 'girdi al', text: show(o + 1, j - 1) };
       return { tag: 'çalıştır', text: show(i, j, false, fns) };
     }
-    if (!js && id(i) && id(j - 1) || decl) return { tag: 'hazırla', text: js ? show(i, j) : V(j - 1) };
+    if (!js && id(i) && id(j - 1) || decl) at.i = js ? i : j - 1; if (!js && id(i) && id(j - 1) || decl) return { tag: 'hazırla', text: js ? show(i, j) : V(j - 1) };
     return { tag: 'yap', text: show(i, j, false, fns) };
   }
   function loop(n) {

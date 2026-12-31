@@ -125,7 +125,7 @@ function projectTests(ok, same) {
   { const f = fn(P.web, 'siparisVer'), main = Read.path(P.web).map(s => s.f), side = Read.kids(f).filter(k => !main.includes(k)); same('yan yol: ana yolda olmayanlar', side.map(f => f.name).join(), 'uyar'); const r = Read.route(side[0], new Set(main)); ok('yan yol: ana yolun duraklarını yinelemez', r.every(s => s.f === side[0] || !main.includes(s.f)), r.length); same('giden: daha önce okunan da yazılır', Read.goes(f, main).map(f => f.name).join(), 'tutarHesapla,gonder,ciz'); }
   same('geri verdiği: baştaki erken çıkış sonuç sayılmaz', Read.gives(fn(P.web, 'tutarHesapla')), 'toplam'); same('geri verdiği: hiç yok', Read.gives(fn(P.web, 'ciz')), ''); same('kullandığı: okuduğu bilgiler', Read.uses(fn(P.web, 'tutarHesapla'), false).map(u => `${u.mat.name} ${u.note}`).join(), 'ayarlar.json kargoUcreti, ucretsizKargo');
   { const n = 1500, src = Array.from({ length: n }, (_, i) => `function f${i}(x) { f${(i * 7 + 1) % n}(x); f${(i * 3 + 2) % n}(x); f${(i + 1) % n}(x); return x; }`).join('\n') + '\nfunction main() { f0(1); }\nmain();', p = projectOf({ 'main.js': src }), t = performance.now(), r = Read.path(p), ms = performance.now() - t; ok('okuma: 1500 iş, birbirine dolanmış, kısa ve hızlı', r.length > 3 && r.length <= 16 && ms < 1500, `${r.length} durak, ${Math.round(ms)} ms`); }
-  placeTests(ok, same); talkTests(ok, same); const L = Read.steps(fn(P.web, 'siparisVer')).list; same('adımlar: kısa çıkış tek satır', L[0].html.replace(/<[^>]+>/g, ''), "sepet.length yok ise burada biter, sonuç: uyar(&#39;Sepet boş&#39;)");
+  placeTests(ok, same); talkTests(ok, same); plainTests(ok, same); const L = Read.steps(fn(P.web, 'siparisVer')).list; same('adımlar: kısa çıkış tek satır', L[0].html.replace(/<[^>]+>/g, ''), 'Sepet boşsa uyar işini çalıştırır ve biter');
 }
 
 /* Anlatım: bağlar, dosya açıklamaları, addan çıkan cümleler, README, arama ve büyük dosyaların bölümleri. */
@@ -153,6 +153,138 @@ function start() { loadNotes(); drawBoard(0); }
 function loadNotes() { return fetch('/notlar').then(r => r.json()); }
 start();`
 };
+/* adımların sade cümleleri: her dilden küçük bir iş, satır satır ne dediği */
+const SOZ = {
+  'a.js': [`function siparis(cart, user) {
+  if (!cart.items.length) return { ok: false };
+  const product = findProduct(cart.items[0]);
+  if (!product) throw new Error('Ürün yok');
+  let total = 0;
+  for (const item of cart.items) {
+    if (item.price > 100 && item.stock) total += item.price;
+    else continue;
+  }
+  document.querySelector('#kaydet').hidden = true;
+  a = b = null;
+  try { save(cart); } catch (e) { console.error('Kayıt olmadı'); }
+  const adlar = cart.items.filter(x => x.active).map(x => x.name);
+  return total > 0 ? adlar : null;
+}
+function findProduct(id) { return id; }
+function save(cart) { return cart; }`, `Sepetin öğeleri boşsa burada biter, sonuç: ok hayır
+Ürünü bulur (findProduct)
+Ürün yoksa hata verir: “Ürün yok”
+Toplamı 0 yapar
+Sepetin öğeleri içindeki her öğe için sırayla:
+  Öğenin fiyatı > 100 ve öğenin stoku varsa toplam üzerine öğenin fiyatını ekler
+  Değilse sıradakine geçer
+Sayfadaki “#kaydet” parçasını gizler
+a ve b değerlerini boş yapar
+Şunları dener:
+  Sepeti kaydeder (save)
+Hata olursa ekrana yazar: “Kayıt olmadı”
+Sepetin öğeleri içinden active değeri evet olanların adını alır, sonuca adlar der
+Sonuç: toplam > 0 ise adlar, değilse boş`],
+  'b.js': [`function sec(status, el) {
+  switch (status) { case 'yeni': case 'bekliyor': basla(); break; default: return; }
+  fetch('/api').then(r => r.json());
+  el.onclick = () => basla();
+  localStorage.setItem('ad', status);
+  const n = status === 'eski' ? 1 : 2;
+  return JSON.parse(status);
+}
+function basla() { return 1; }`, `Durumu şunlarla karşılaştırır:
+  “yeni” veya “bekliyor” ise basla işini çalıştırır
+  Hiçbiri değilse burada biter
+“/api” adresinden bilgi ister, bitince yapılacak işi belirler
+el tıklanınca yapılacak işi belirler
+Durumu tarayıcıda “ad” adıyla saklar
+Durum “eski” ise n değeri 1 olur, değilse 2 olur
+Durumun içindeki bilgiyi çözer, sonucu verir`],
+  'a.py': [`def yukle(path, users):
+    assert path, "yol gerek"
+    if path is None or not users:
+        return []
+    with open(path) as f:
+        data = json.load(f)
+    for user in users:
+        print("Merhaba %s" % user.name)
+    self._state = "hazir"
+    raise ValueError("Bozuk dosya")
+`, `Dosya yolu var mı diye denetler, uymazsa hata verir
+Dosya yolu yok veya kullanıcılar yoksa burada biter, sonuç: boş liste
+Dosyayı açar, buna f der, işi bitince bırakır:
+  f değerinin içindeki bilgiyi çözer, sonuca veri der
+Kullanıcılar içindeki her kullanıcı için sırayla:
+  Ekrana yazar: “Merhaba …”
+_state değerini “hazir” yapar
+Hata verir: “Bozuk dosya”`],
+  'a.cs': [`class A { int Bul(List<int> list, string name) { if (string.IsNullOrEmpty(name)) return -1; foreach (var x in list) { if (x == 3) { Console.WriteLine("buldu"); break; } } var user = new User(name); user.Age = 5; return list.Count; } }`, `Ad boşsa burada biter, sonuç: −1
+Liste içindeki her x için sırayla:
+  x 3 ise:
+    Ekrana yazar: “buldu”
+    Döngüden çıkar
+Yeni bir kullanıcı oluşturur
+Kullanıcının yaşını 5 yapar
+Sonuç: listenin uzunluğu`],
+  'a.cpp': [`int topla(std::vector<int>& list, char* name) { char ad[8]; int total = 0; for (int i = 0; i < list.size(); i++) { total += list[i]; } if (name == nullptr) { return 0; } delete name; std::cout << "bitti" << std::endl; return total; }`, `ad için yer açar
+Toplamı 0 yapar
+Liste içindeki her öğe için sırayla:
+  Toplam üzerine liste içindeki sıradaki öğeyi ekler
+Ad yoksa burada biter, sonuç: 0
+Adı siler
+Ekrana yazar: “bitti”
+Sonuç: toplam`],
+  'a.go': [`package main
+func Oku(path string, users []string) (string, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return "", err
+	}
+	defer kapat(path)
+	for _, user := range users {
+		fmt.Println("Merhaba", user)
+	}
+	users = append(users, path)
+	return string(data), nil
+}
+func kapat(p string) {}
+`, `Dosyayı okur, sonuca veri der
+Hata varsa burada biter, sonuç: boş yazı ve hata
+Buradan çıkarken kapat işini çalıştırır
+Kullanıcılar içindeki her kullanıcı için sırayla:
+  Ekrana yazar: “Merhaba” ve kullanıcı
+Dosya yolunu kullanıcılara ekler
+Sonuç: verinin yazı hâli ve boş`],
+  'a.php': [`<?php
+function giris($user, $password) {
+  if (empty($user)) { return false; }
+  $_SESSION['user'] = $user;
+  echo 'Merhaba';
+  foreach ($user as $key => $value) { kaydet($value); }
+  return $password === 'gizli';
+}
+function kaydet($x) { return $x; }
+`, `Kullanıcı boşsa burada biter, sonuç: hayır
+Oturum içindeki “user” değerini kullanıcı yapar
+Ekrana yazar: “Merhaba”
+Kullanıcı içindeki her anahtar ve değer için sırayla:
+  kaydet işini çalıştırır
+Sonuç: parola “gizli” mi, evet ya da hayır`]
+};
+const sade = h => h.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+function plainTests(ok, same) {
+  for (const [path, [src, want]] of Object.entries(SOZ)) { const f = projectOf({ [path]: src }).files[0].fns.find(f => f.kind !== 'top'), got = Read.steps(f).list.map(x => '  '.repeat(x.d) + sade(x.html)), w = want.split('\n'); w.forEach((s, i) => same(`cümle: ${path} ${i + 1}`, got[i] ?? '(yok)', s)); same(`cümle: ${path} satır sayısı`, got.length, String(w.length)); }
+  /* --- kod gizlenir ama kaybolmaz, adlar tıklanır --- */
+  { const p = projectOf({ 'a.js': SOZ['a.js'][0] }), f = p.files[0].fns.find(f => f.name === 'siparis'), l = Read.steps(f).list, find = p.files[0].fns.find(f => f.name === 'findProduct'); ok('cümle: asıl kod satırın üstünde durur', l[1].code === 'const product = findProduct(cart.items[0])', l[1].code); ok('cümle: çalıştırılan işe gidilir', l[1].html.includes(`data-fn="${find.id}"`), l[1].html); }
+  { const p = projectOf({ 'a.js': 'function f(x) { return x["<img>"] + `<b>${x}</b>`; }' }), h = Read.steps(p.files[0].fns.find(f => f.name === 'f')).list.map(x => x.html + (x.code || '')).join(''), d = document.createElement('div'); d.innerHTML = Read.rows(Read.steps(p.files[0].fns.find(f => f.name === 'f')).list); ok('cümle: koddaki işaretler sayfayı bozmaz', !d.querySelector('img, b'), h); }
+  { const f = projectOf({ 'a.js': 'function f(x) {\n  function ic(y) { return y; }\n  return ic(x);\n}' }).files[0].fns.find(f => f.name === 'f'); same('cümle: iç iş adıyla anılır', sade(Read.steps(f).list[0].html), 'ic işini tanımlar'); }
+  /* --- rastgele satırları koduyla karşılaştırınca çıkan yanlışlar --- */
+  { const one = (path, src, k = 0) => sade(Read.steps(projectOf({ [path]: src }).files[0].fns.find(f => f.kind !== 'top')).list[k].html); same('cümle: !0 evet demektir', one('a.js', 'function f(x) { return !0; }'), 'Sonuç: evet'); same('cümle: void 0 boş demektir', one('a.js', 'function f(user) { if (user === void 0) return 1; return 2; }'), 'Kullanıcı yoksa burada biter, sonuç: 1'); same('cümle: assert içindeki mesaj şart değildir', one('a.cpp', 'int f(int id) { assert(id <= 5 && "Invalid ID"); return id; }'), 'Kimlik ≤ 5 mi diye denetler, uymazsa hata verir'); same('cümle: os.path.join yazı birleştirmez', one('a.py', 'def f(path):\n    path = os.path.join(path, "log")\n    return path\n'), 'Dosya yolunu birleştirir'); ok('cümle: JS\'teki list, Python\'ınki değildir', !/listeye çevirir/.test(one('a.js', 'function f(q) { list(q); }')), one('a.js', 'function f(q) { list(q); }')); }
+  /* --- uzun işler toplanır --- */
+  { const src = `function uzun(a) {\n${Array.from({ length: 5 }, (_, i) => `  if (a > ${i}) {\n${Array.from({ length: 5 }, (_, j) => `    adim${j}(a);`).join('\n')}\n  }`).join('\n')}\n}\n${Array.from({ length: 5 }, (_, j) => `function adim${j}(a) { return a; }`).join('\n')}`, f = projectOf({ 'a.js': src }).files[0].fns.find(f => f.name === 'uzun'), l = Read.steps(f).list, d = document.createElement('ol'), seen = () => [...d.children].filter(x => !x.hidden).length; d.innerHTML = Read.rows(l); same('toplama: önce ana hat', `${l.length} ${seen()}`, '30 5'); const b = d.querySelector('[data-fold]'); same('toplama: düğme kaç adım olduğunu söyler', b?.textContent, '5 adımı göster'); Read.fold(b); same('toplama: açılınca yalnız o bölüm', seen(), '10'); Read.fold(b); same('toplama: yeniden toplanır', seen(), '5'); }
+  { const f = projectOf({ 'a.js': `function duz(a) {\n${Array.from({ length: 40 }, (_, i) => `  adim(a, ${i});\n  a.x${i} = ${i};`).join('\n')}\n}\nfunction adim(a) { return a; }` }).files[0].fns.find(f => f.name === 'duz'), l = Read.steps(f).list, d = document.createElement('ol'), seen = () => [...d.children].filter(x => !x.hidden).length; d.innerHTML = Read.rows(l); same('toplama: düz uzayan işin sonu', seen(), '25'); Read.fold(d.querySelector('[data-rest]')); same('toplama: kalanı açılır', seen(), String(l.length)); }
+}
 function talkTests(ok, same) {
   const P = projectOf(MASA), F = P.files.flatMap(f => f.fns), fn = n => F.find(f => f.name === n), mod = n => P.mods.find(m => m.name === n), calls = n => [...fn(n).out.keys()].map(f => f.name).sort().join();
   /* --- bağlar --- */
@@ -164,8 +296,8 @@ function talkTests(ok, same) {
   same('addan: findNote', Names.gloss(fn('findNote')), 'Notu bulur'); same('addan: loadNotes', Names.gloss(fn('loadNotes')), 'Notları yükler'); same('addan: tek sözcük adıyla yazılır', Read.headline({ ...fn('start'), name: 'save' }), 'save: kaydeder'); same('addan: ne üzerinde çalıştığı girdisinden', Read.headline(fn('ekle')), 'Notu ekler');
   ok('geri verdiği: bulduğu öğe evet ya da hayır değildir', !/evet/.test(Read.gives(fn('findNote'))), Read.gives(fn('findNote'))); ok('geri verdiği: evet ya da hayır', /evet/.test(Read.gives(fn('isEmpty'))), Read.gives(fn('isEmpty')));
   /* --- adımlar: virgüllü atama --- */
-  { const p = projectOf({ 'a.js': 'function hesapla(x) { const a = topla(x), b = carp(a), c = [1, 2]; return a + b + c.length; }\nfunction topla(x) { return x + 1; }\nfunction carp(x) { return x * 2; }' }), l = Read.steps(p.files[0].fns.find(f => f.name === 'hesapla')).list.map(x => x.html.replace(/<[^>]+>/g, '')); same('adımlar: virgüllü atama ayrı adımlar olur', l.length, '4'); ok('adımlar: içteki virgül bölmez', l.some(x => /1, 2/.test(x)), l); }
-  { const p = projectOf({ 'a.js': 'function kur(x) {\n  const n = x.length;\n  const { ad, yas } = x;\n  const s = new Set;\n  const kutu = [];\n  return bitir(kutu);\n}\nfunction bitir(k) { return k; }' }), l = Read.steps(p.files[0].fns.find(f => f.name === 'kur')).list.map(x => x.html.replace(/<[^>]+>/g, '')); same('adımlar: peş peşe hazırlık tek satır', l[0], 'hazırla n, ad, yas, s, kutu'); same('adımlar: gerisi yerinde', l.length, '2'); }
+  { const p = projectOf({ 'a.js': 'function hesapla(x) { const a = topla(x), b = carp(a), c = [1, 2]; return a + b + c.length; }\nfunction topla(x) { return x + 1; }\nfunction carp(x) { return x * 2; }' }), l = Read.steps(p.files[0].fns.find(f => f.name === 'hesapla')).list.map(x => x.html.replace(/<[^>]+>/g, '')); same('adımlar: virgüllü atama ayrı adımlar olur', l.length, '4'); ok('adımlar: içteki virgül bölmez', l.some(x => /^1 ve 2 /.test(x)), l); }
+  { const p = projectOf({ 'a.js': 'function kur(x) {\n  const n = x.length;\n  const { ad, yas } = x;\n  const s = new Set;\n  const kutu = [];\n  return bitir(kutu);\n}\nfunction bitir(k) { return k; }' }), l = Read.steps(p.files[0].fns.find(f => f.name === 'kur')).list.map(x => x.html.replace(/<[^>]+>/g, '')); same('adımlar: peş peşe hazırlık tek satır', l[0], 'Hazırlık: n, ad, yaş, s ve kutu'); same('adımlar: gerisi yerinde', l.length, '2'); }
   /* --- proje tanıtımı ve arama --- */
   const readme = About.readmeOf(Object.keys(MASA).map(path => ({ path }))), of = About.of(P, { path: 'README.md', src: MASA['README.md'] }, P.mats); ok('README bulunur', (readme?.path || readme) === 'README.md', JSON.stringify(readme)); same('README: ilk gerçek paragraf', of.text, 'Notları duvara asan küçük bir uygulama. Kurulum gerekmez.');
   ok('README yoksa başka yerden', !About.of(P, null, P.mats)?.from?.includes('README'), JSON.stringify(About.of(P, null, P.mats)));

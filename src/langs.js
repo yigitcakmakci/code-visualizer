@@ -392,27 +392,27 @@ function sayFor(lg, E) {
   }
   const ASSIGN = /^(=|:=|(?:[-+*/%&|^.@]|\*\*|\/\/|<<|>>|&\^|\?\?)=)$/;
 
-  function step(n) {
-    let i = n.i; const j = n.j, fns = n.fns, S = (a, b, c) => show(a, b, c, fns), v = V(i), is = (tag, text) => ({ tag, text });
+  function step(n, at0 = {}) { // at0: adımın parçaları, plain.js için
+    let i = n.i; const j = n.j, fns = n.fns, S = (a, b, c) => show(a, b, c, fns), v = V(i), is = (tag, text) => ({ tag, text }), on = (a, b = j) => { at0.i = a; at0.j = b; }; on(/^(go|defer|del|assert|yield|echo|print)$/.test(v) && !(v === 'print' && !php) && !(v === 'go' && !go) ? i + 1 : i);
     if (T[i].t === 'html') return is('ekrana çiz', pageText(T[i].v));
     if (go) {
       if (v === 'go') return is('arka planda başlat', S(i + 1, j)); if (v === 'defer') return is('çıkarken çalıştır', S(i + 1, j)); if (v === 'fallthrough') return is('devam et', 'Sıradaki seçeneğin işini de yap');
       const c = at(i, j, '<-'); if (c === i) return is('bekle', S(i + 1, j) + ' kanalından haber'); if (c > i && !/^(:?=|,)$/.test(V(c - 1))) return is('kanala gönder', `${S(i, c)} ← ${S(c + 1, j)}`);
       if (v === 'delete' && V(i + 1) === '(') { const q = at(i + 2, j - 1, ','); if (q > 0) return is('sil', `${S(i + 2, q)} içinden ${S(q + 1, j - 1)}`); }
-      if (v === 'var' || v === 'const') { i++; if (at(i, j, '=') < 0) { let x = i; while (id(x) && V(x + 1) === ',') x += 2; return is('hazırla', S(i, x + 1)); } }
+      if (v === 'var' || v === 'const') { i++; if (at(i, j, '=') < 0) { let x = i; while (id(x) && V(x + 1) === ',') x += 2; on(i, x + 1); return is('hazırla', S(i, x + 1)); } }
     }
     if (py) {
-      if (v === 'del') return is('sil', S(i + 1, j)); if (v === 'assert') { const c = at(i, j, ','); return is('kontrol et', S(i + 1, c > 0 ? c : j, true)); }
+      if (v === 'del') return is('sil', S(i + 1, j)); if (v === 'assert') { const c = at(i, j, ','); on(i + 1, c > 0 ? c : j); return is('kontrol et', S(i + 1, c > 0 ? c : j, true)); }
       if (v === 'yield') return i + 1 >= j ? is('sırayla ver', 'Burada bekler, sonra devam eder') : V(i + 1) === 'from' ? is('sırayla ver', S(i + 2, j) + ' içindekiler') : is('sırayla ver', S(i + 1, j));
     }
     if (php) {
       if (v === 'echo' || v === 'print') return is('ekrana yaz', cuts(i + 1, j).map(([a, b]) => S(a, b)).filter(x => !/^(PHP_EOL|["'](\\n|<br ?\/?>)*["'])$/.test(x)).join(' ').replace(/( \+ (PHP_EOL|"(\\n)+"))+$/, '') || 'boş satır');
-      if (v === 'unset') return is('sil', S(i + 2, j - 1)); if (v === 'yield') return is('sırayla ver', i + 1 >= j ? 'Burada bekler, sonra devam eder' : S(i + 1 + (V(i + 1) === 'from'), j)); if (v === 'static' && !DOT.has(V(i + 1))) i++;
+      if (v === 'unset') { on(i + 2, j - 1); return is('sil', S(i + 2, j - 1)); } if (v === 'yield') return is('sırayla ver', i + 1 >= j ? 'Burada bekler, sonra devam eder' : S(i + 1 + (V(i + 1) === 'from'), j)); if (v === 'static' && !DOT.has(V(i + 1))) i++;
     }
     let a = -1; for (let k = i; k < j; k = jump(k, j)) if (ASSIGN.test(V(k))) { a = k; break; }
     if (a > i) {
       let e = a, r = a + 1; if (py) { const c = at(i, a, ':'); if (c > i) e = c; } if (go && i > n.i) { e = i; while (id(e) && V(e + 1) === ',') e += 2; e++; }
-      while (V(r) === 'await') r++; const L = S(i, e), op = V(a), R = S(r, j);
+      while (V(r) === 'await') r++; const L = S(i, e), op = V(a), R = S(r, j); at0.L = [i, e]; at0.R = [r, j]; at0.op = op;
       if (op === '=' || op === ':=') {
         if (go && V(r) === '<-') return is('bekle ve al', `${L} ← ${S(r + 1, j)} kanalı`); if (php && /\[\]$/.test(L)) return is('ekle', `${L.slice(0, -2)} + ${R}`);
         if (/^(int|float|str)?\(?(input|readline|fgets)\(/.test(R)) return is('girdi al', `${L} ← ${R}`);
@@ -422,7 +422,7 @@ function sayFor(lg, E) {
       return op === '+=' || op === '.=' ? is('ekle', `${L} + ${R}`) : op === '-=' ? is('çıkar', `${L} − ${R}`) : op === '??=' ? is('ayarla', `${L} boşsa ${R}`) : is('güncelle', `${L} ${op} ${R}`);
     }
     const inc = [V(i), V(j - 1)].find(x => x === '++' || x === '--'); if (inc) return is(inc === '++' ? 'bir artır' : 'bir azalt', S(V(i) === inc ? i + 1 : i, V(i) === inc ? j : j - 1));
-    if (go && i > n.i) return is('hazırla', S(i, j)); if (py && id(i)) { const c = at(i, j, ':'); if (c > i) return is('hazırla', S(i, c)); } while (V(i) === 'await' && i + 1 < j) i++;
+    if (go && i > n.i) return is('hazırla', S(i, j)); if (py && id(i)) { const c = at(i, j, ':'); if (c > i) { on(i, c); return is('hazırla', S(i, c)); } } while (V(i) === 'await' && i + 1 < j) i++;
     if (php && V(i) === 'new') return is('oluştur', S(i + 1, j));
     if (isCall(i, j)) {
       const o = V(j - 1) === ')' ? M[j - 1] : -1, nm = o > i ? raw(i, o).replace(/\s/g, '') : '', args = () => S(o + 1, j - 1);

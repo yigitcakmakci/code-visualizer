@@ -1,10 +1,36 @@
 # Code Visualizer
 
-Bir yazılım projesinin klasörünü okunabilir bir haritaya çevirir. Amaç, yazı kalabalığına girmeden kodun ne yaptığını görmek.
+Bir yazılım projesinin klasörünü okunabilir bir haritaya çevirir. Amaç, yazı kalabalığına girmeden kodun ne yaptığını görmekti.
+
+> **Bu program çalışıyor ama pratikte işe yaramıyor.** Klasörü açıyor, haritayı çiziyor, adımları anlatıyor. Yine de bir projeyi bununla anlamak, kodu doğrudan okumaktan daha kolay olmadı. Nedenini aşağıda yazdım. Kodun tamamı burada, herkese açık.
+
+## Ne yapmak istedim
+
+Yazılım kodunu daha görünür bir tabloya çevirmek istedim. Koda baktığımda yazı karmaşası görüyorum. Bir klasörü açayım, hangi parçanın ne iş yaptığını, neyin nereye gittiğini bir bakışta göreyim dedim. Önce genel harita, sonra dosyanın içi, sonra fonksiyonun adımları, en sonda gerçek kod.
+
+## Neden işe yaramadı
+
+- **Araya bir katman daha girdi.** Bloklar ve oklar kodun yazdığını başka bir biçimde tekrar ediyor. Önce şemayı, sonra şemanın anlattığı kodu çözmek gerekiyor. İş kolaylaşacağına durduk yere karmaşıklaştı.
+- **Asıl merak edilen şeyi göstermiyor.** Program kodu çalıştırmaz, yalnız okur. Bir değişkenin içinde o anda ne olduğu, verinin nasıl değiştiği görünmez. Kodu anlamayı zorlaştıran çoğu zaman tam da bu.
+- **Cümleler koddan fazlasını bilmiyor.** Kod iyi adlandırılmışsa cümle de iyi çıkıyor, ama o kod zaten okunuyor. Kod karışıksa cümle de "`kwOf` işini çalıştırır, sonuca `KW` der" gibi kalıyor. Yardıma en çok gereken yerde en az yardım ediyor.
+
+## Yaşadığım sorunlar
+
+| Sorun | Ne yapıldı | Sonuç |
+| --- | --- | --- |
+| Oklar birbirine giriyordu, ne nereye gidiyor anlaşılmıyordu | Önce yalnız ana yol gösterildi, oklar blokların çevresinden dolaştırıldı | Daha sakin, ama bağlantıların çoğu artık ancak üstüne gelince görünüyor |
+| Bloklar üst üste biniyordu | Yerleştirme düzeltildi | Çözüldü |
+| Görünüm bir türlü oturmadı, denemelerin çoğu çocuksu duruyordu | Pek çok tasarım denendi, tek koyu tasarımda karar kılındı | Görünüm düzeldi, kodu anlamaya katkısı az oldu |
+| Büyük dosyalarda yüzlerce fonksiyon bir anda geliyordu | Dosyalar bölümlere ayrıldı | Tek sınıfta 70'ten fazla fonksiyon varsa hâlâ kalabalık |
+| Büyük projede harita uzaktan açılıyor, yalnız adlar okunuyor | Yaklaşınca cümleler geliyor | İlk bakışta "bu proje ne yapıyor" sorusuna harita cevap vermiyor |
+| Adımlar kod gibi okunuyordu: `sonucu al X ← lex(src, lg)` | Satırlar cümleye çevrildi, uzun işler toplandı | Kod işaretleri gitti, ama denenen projelerde satırların dörtte biri ile üçte ikisi arasında hâlâ koddan kalma ham adlar var |
+| Çağrılar ve türler tahminle bulunuyor | Emin olunmayan ok çizilmiyor | Bazı oklar eksik, bazı cümleler yanlış olabilir |
+
+## Program ne yapıyor
 
 1. **Harita:** Dosyalar bloklar halinde, klasörler bölge bölge. Her blokta ne yaptığını anlatan tek cümle var. Büyük projelerde önce klasörler görünür.
 2. **Dosyanın içi:** Dosyadaki fonksiyonlar ve birbirlerini nasıl çağırdıkları. Başka dosyalardan gelenler ve oralara gidenler silik görünür. Dosya çok büyükse (30'dan fazla fonksiyon) önce bölümleri görünür, bir bölüme girince fonksiyonları açılır.
-3. **Adımlar:** Bir fonksiyon adım adım ne yapıyor, nerede karar veriyor, nerede tekrar ediyor, hata olursa ne oluyor? Üstte onu çağıranlar, altta onun çağırdıkları silik durur.
+3. **Adımlar:** Bir fonksiyon adım adım ne yapıyor, nerede karar veriyor, nerede tekrar ediyor, hata olursa ne oluyor? Satırlar kod gibi değil cümle gibi okunur: "Ürünü bulur", "Ürün yoksa sıradakine geçer". Üstte onu çağıranlar, altta onun çağırdıkları silik durur.
 4. **Kod:** Bir adıma tıklayınca ilgili satırlar sağda işaretlenir.
 
 Okuduğu diller: JavaScript, TypeScript, Python, Go, PHP, C#, Java, C ve C++ (`.vue` ve `.svelte` dosyalarının script bölümü dahil). Kod çalıştıran HTML sayfaları da blok olur.
@@ -28,7 +54,8 @@ Sağda önce projenin ne yaptığı yazar. Bu yazı projenin README dosyasından
 | Giden | Sonra nereye ne gidiyor, geriye ne dönüyor |
 | Kullandığı | Hangi ayar, stil ya da yapım dosyasından yararlanıyor |
 
-- **Özet, Adımlar, Kod:** Aynı durağa üç yakınlıktan bakarsın. Önce özet, istersen adımları, istersen gerçek kodu.
+- **Özet, Adımlar, Kod:** Aynı durağa üç yakınlıktan bakarsın. Önce özet, istersen adımları, istersen gerçek kodu. Bir adımın üstünde durunca asıl kodu görünür, tıklayınca o satıra gider. Altı çizili ada tıklayınca o işin içine girersin.
+- **Uzun işler:** Adımlarda önce ana hat görünür. "12 adımı göster" o bölümü açar.
 - **Devam / Geri:** Sıradaki ya da önceki durak. Klavyede sağ ve sol ok da olur.
 - **Yan yollar:** "Buradan 2 yere daha gidiyor" altındakiler ana yolda olmayan işlerdir. Birine girersen onu okur, sonra bıraktığın durağa dönersin.
 - **Haritada:** Okuduğun blok ve çıkan okları parlar, daha okumadıkların kesik çizgili durur.
@@ -79,6 +106,7 @@ Taşıdığın yerler, notların ve değiştirdiğin semboller yalnız bu taray�
 
 - Okuyucu bir derleyici değildir. Hangi fonksiyonun çağrıldığını addan, içe aktarmalardan ve türlerden çıkarır. Emin olamadığı bağlantıyı çizmez, bu yüzden bazı oklar eksik olabilir.
 - Blok cümlesi önce koddaki açıklamadan alınır. Açıklama yoksa adından ve kodun yapısından çıkarılır ve bu yanında yazar. Okların üstündeki sözcükler girdi adlarından çevrilir, bazen kaba kalabilir.
+- Adım cümleleri kodun yazılışından kurulur. Tanımadığı bir adı çevirmez, koddaki hâliyle ve farklı bir yazıyla bırakır. Çok uzun bir hesabı "toplamı hesaplar" diye kısaltır, ayrıntısı koddadır.
 - `node_modules`, `vendor`, `venv`, `bin`, `obj`, `build`, `dist`, `Library` gibi üretilmiş ya da dışarıdan alınmış klasörler, sıkıştırılmış dosyalar ve 700 KB'tan büyük dosyalar atlanır. Resim gibi okunmayan dosyalar haritada görünmez, sağda sayılarıyla yazar.
 - Okuma sırası kodun yazılışından çıkarılır, program çalıştırılmaz. Kararlara göre değişen yollarda en olası ana yolu izler, ötekiler yan yolda kalır.
 - C ve C++'ta `#if / #else` bloklarının yalnız ilk dalı gösterilir.
@@ -93,7 +121,8 @@ Taşıdığın yerler, notların ve değiştirdiğin semboller yalnız bu taray�
 | `src/langs.js` | Python, Go ve PHP'nin kendine özgü yazımı ve sade anlatımı |
 | `src/link.js` | Çağrıları ve dosya bağlarını bulur |
 | `src/roles.js` | HTML, CSS, JSON ve Makefile'ın rolünü ve kimin kullandığını bulur |
-| `src/explain.js` | Kod satırlarını sade etiketlere çevirir |
+| `src/explain.js` | Her adımın türünü bulur: hazırlık, karar, tekrar, sonuç |
+| `src/plain.js` | Adımları kod işaretleri olmadan, cümleyle anlatır |
 | `src/symbols.js` | Bloğun ne iş yaptığını tahmin eder ve sembolünü seçer |
 | `src/names.js` | Koddaki adları sade söze çevirir: `findProduct`, "Ürünü bulur" |
 | `src/story.js` | Önem, tek cümleler, ana yol, bölgeler ve silik komşular |
